@@ -21,8 +21,6 @@ const STATIC_FILES = [
   './tools/ic.html',
   './tools/arrivals.html',
   './tools/noriba-trends.html',
-  './tools/stand-days.html',
-  './tools/js/stand-days.js',
   './tools/stands.html',
   './tools/radar.html',
   './tools/js/radar-app.js',
