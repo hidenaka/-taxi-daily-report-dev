@@ -1,3 +1,4 @@
+import { DEFAULT_CONFIG } from './default-config.js';
 const TAX_RATE = 1.1;
 
 // その乗務の売上が「概算」か。
@@ -243,8 +244,19 @@ export function calcBasePay(drives, config, options = {}) {
 
 // その日に適用されるインセンティブ基準を返す。history に until 以前のものがあれば
 // 当時の基準を使う(基準額が変わっても過去の給与が変わらないようにするため)。
+// 8.5万円へ切り替える前に保存された設定(税抜8万円・2,000円・history なし)は、
+// 会社・個人とも今の既定(2026-08-16 から8.5万円、それより前は8万円)に読み替える。
+export function upgradeLegacyPremiumIncentive(premiumIncentive) {
+  const pi = premiumIncentive;
+  if (pi && !(Array.isArray(pi.history) && pi.history.length)
+    && Number(pi.thresholdSalesExclTax) === 80000 && Number(pi.amountPerShift) === 2000) {
+    return DEFAULT_CONFIG.premiumIncentive;
+  }
+  return pi;
+}
+
 export function resolvePremiumIncentive(premiumIncentive, date) {
-  const cur = premiumIncentive || {};
+  const cur = upgradeLegacyPremiumIncentive(premiumIncentive) || {};
   const past = Array.isArray(cur.history) ? [...cur.history].sort((a, b) => String(a.until).localeCompare(String(b.until))) : [];
   if (date) {
     for (const h of past) {

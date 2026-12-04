@@ -244,7 +244,7 @@ if (location.hostname.includes('-dev')) {
       <input class="input" id="companyResponsibilityShifts" type="number" step="1" value="11">
 
       <label class="muted" style="margin-top:8px;display:block;">インセンティブ 閾値売上（税抜）</label>
-      <input class="input" id="companyPremiumThreshold" type="number" step="1000" value="80000">
+      <input class="input" id="companyPremiumThreshold" type="number" step="1000" value="85000">
 
       <label class="muted" style="margin-top:8px;display:block;">インセンティブ 額（出番あたり）</label>
       <input class="input" id="companyPremiumAmount" type="number" step="100" value="2000">
@@ -542,10 +542,7 @@ document.getElementById('createUserBtn').onclick = async () => {
         fixedRate: 0.55,
         rateTable: rateTable,
         extraRate: 0.62,
-        premiumIncentive: {
-          thresholdSalesExclTax: 80000,
-          amountPerShift: 2000
-        },
+        premiumIncentive: JSON.parse(JSON.stringify(DEFAULT_CONFIG.premiumIncentive)),
         responsibilityShifts: parseInt(document.getElementById('responsibilityShiftsInput').value) || 11,
         defaults: {
           vehicleType: document.getElementById('vehicleTypeSelect').value || 'japantaxi',
@@ -1316,9 +1313,9 @@ function fillCompanyForm(c, isNew) {
   document.getElementById('companyTakeHomeRate').value = c.takeHomeRate ?? 0.75;
   document.getElementById('companyResponsibilityShifts').value = c.responsibilityShifts ?? 11;
   document.getElementById('companyPremiumThreshold').value =
-    c.premiumIncentive?.thresholdSalesExclTax ?? 80000;
+    c.premiumIncentive?.thresholdSalesExclTax ?? DEFAULT_CONFIG.premiumIncentive.thresholdSalesExclTax;
   document.getElementById('companyPremiumAmount').value =
-    c.premiumIncentive?.amountPerShift ?? 2000;
+    c.premiumIncentive?.amountPerShift ?? DEFAULT_CONFIG.premiumIncentive.amountPerShift;
   document.getElementById('companyDefaultRecArea').value = c.defaultRecArea || '';
   renderRateTable(c.rateTable || DEFAULT_CONFIG.rateTable,
     'companyRateTableEditor', 'companyRate1213');
@@ -1635,8 +1632,8 @@ function loadIntoCompanyForm(item) {
   document.getElementById('companyPayrollMode').value = cfg.payrollMode || 'fixed_rate';
   document.getElementById('companyTakeHomeRate').value = cfg.takeHomeRate ?? 0.75;
   document.getElementById('companyResponsibilityShifts').value = cfg.responsibilityShifts ?? 11;
-  document.getElementById('companyPremiumThreshold').value = cfg.premiumIncentive?.thresholdSalesExclTax ?? 80000;
-  document.getElementById('companyPremiumAmount').value = cfg.premiumIncentive?.amountPerShift ?? 2000;
+  document.getElementById('companyPremiumThreshold').value = cfg.premiumIncentive?.thresholdSalesExclTax ?? DEFAULT_CONFIG.premiumIncentive.thresholdSalesExclTax;
+  document.getElementById('companyPremiumAmount').value = cfg.premiumIncentive?.amountPerShift ?? DEFAULT_CONFIG.premiumIncentive.amountPerShift;
   if (cfg.payrollMode === 'fixed_rate') {
     document.getElementById('companyFixedRate').value = cfg.fixedRate ?? 0.55;
   }
