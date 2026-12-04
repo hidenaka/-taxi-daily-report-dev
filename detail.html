@@ -161,12 +161,26 @@ async function load() {
     </div>
     <div class="kpi-row" style="margin-top:8px;">
       <div style="flex:1.5;"><div class="lbl">実車 / 走行</div><div class="num" style="font-size:14px;white-space:nowrap;">${km.toFixed(1)} / ${totalDistanceKm != null ? totalDistanceKm : '—'}<span style="font-size:11px;">km</span></div></div>
-      <div><div class="lbl">出庫</div><div class="num" style="font-size:14px;">${drive.departureTime || '-'}</div></div>
-      <div><div class="lbl">帰庫</div><div class="num" style="font-size:14px;">${drive.returnTime || '-'}</div></div>
+      <div class="time-edit-open" role="button" tabindex="0" title="タップで時刻を直す"><div class="lbl">出庫 ✎</div><div class="num" style="font-size:14px;text-decoration:underline dotted;">${drive.departureTime || '-'}</div></div>
+      <div class="time-edit-open" role="button" tabindex="0" title="タップで時刻を直す"><div class="lbl">帰庫 ✎</div><div class="num" style="font-size:14px;text-decoration:underline dotted;">${drive.returnTime || '-'}</div></div>
       <div><div class="lbl">車種</div><div class="num" style="font-size:14px;">${drive.vehicleType === 'premium' ? 'プレ' : '普通'}</div></div>
+    </div>
+    <div id="timeEditRow" style="display:none;margin-top:8px;padding:8px;border:1px solid #ddd;border-radius:6px;">
+      <div style="display:flex;gap:8px;">
+        <label style="flex:1;min-width:0;font-size:11px;color:var(--muted);">出庫時刻
+          <input class="input" id="depEditInput" type="time" value="${drive.departureTime || ''}" style="width:100%;box-sizing:border-box;"></label>
+        <label style="flex:1;min-width:0;font-size:11px;color:var(--muted);">帰庫時刻
+          <input class="input" id="retEditInput" type="time" value="${drive.returnTime || ''}" style="width:100%;box-sizing:border-box;"></label>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:6px;">
+        <button class="btn" id="timeEditSave" style="padding:6px 14px;font-size:13px;">保存</button>
+        <button class="btn" id="timeEditCancel" style="padding:6px 14px;font-size:13px;background:#eee;color:#333;">やめる</button>
+        <span id="timeEditStatus" class="muted" style="font-size:11px;"></span>
+      </div>
     </div>
     ${drive.memo ? `<div style="margin-top:8px;font-size:11px;color:var(--muted);">メモ: ${drive.memo}</div>` : ''}
   `;
+  setupTimeEdit(drive);
 
   // 時間帯別サマリー表
   renderPeriodTable(drive);
@@ -265,6 +279,38 @@ function renderViolations(drive) {
     ${flags.length > 0 ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">${flags.map(k => `<span style="background:#ffebee;color:#c62828;padding:2px 6px;border-radius:3px;font-size:11px;font-weight:600;">${VIOLATION_LABELS[k]}</span>`).join('')}</div>` : ''}
     ${v.note ? `<div style="margin-top:6px;font-size:12px;color:#555;white-space:pre-wrap;">${v.note.replace(/</g,'&lt;')}</div>` : ''}
   `;
+}
+
+// 出庫・帰庫の時刻を詳細ページでその場で直す（時間帯の集計が出庫時刻に依存するので保存後に描き直す）
+function setupTimeEdit(drive) {
+  const row = document.getElementById('timeEditRow');
+  const status = document.getElementById('timeEditStatus');
+  document.querySelectorAll('.time-edit-open').forEach(el => {
+    el.style.cursor = 'pointer';
+    el.onclick = () => { row.style.display = ''; document.getElementById('depEditInput').focus(); };
+  });
+  document.getElementById('timeEditCancel').onclick = () => {
+    document.getElementById('depEditInput').value = drive.departureTime || '';
+    document.getElementById('retEditInput').value = drive.returnTime || '';
+    status.textContent = '';
+    row.style.display = 'none';
+  };
+  document.getElementById('timeEditSave').onclick = async () => {
+    const dep = document.getElementById('depEditInput').value;
+    const ret = document.getElementById('retEditInput').value;
+    if (!dep) { status.textContent = '出庫時刻を入れてください'; return; }
+    status.textContent = '保存中…';
+    try {
+      drive.departureTime = dep;
+      drive.returnTime = ret || null;
+      drive.updatedAt = new Date().toISOString();
+      await saveDriveSafe(drive);
+      status.textContent = '✓ 保存完了';
+      setTimeout(() => location.reload(), 500);
+    } catch (e) {
+      status.textContent = '✗ ' + e.message;
+    }
+  };
 }
 
 function renderReviewMemo(drive) {
