@@ -55,7 +55,8 @@ export function todayIso() {
   return toLocalIso(new Date());
 }
 
-// タクシー業界の月度（16日始まり〜翌月15日締め、2月のみ16-13、3月度は2/14スタート）
+// 月度は通常16日〜翌月15日、2月度は1/16〜2/13、3月度は2/14開始。
+// 配布シフト表に合わせ、2027年1月度は1/14締め、2月度は1/15開始。
 // 任意の日付 (YYYY-MM-DD) → 月度ラベル (YYYY-MM)
 export function getBillingPeriod(isoDate) {
   const [y, m, d] = isoDate.split('-').map(Number);
@@ -64,8 +65,9 @@ export function getBillingPeriod(isoDate) {
     if (d <= 13) return `${y}-02`;
     return `${y}-03`;
   }
-  // 通常: day >= 16 → 翌月度. day <= 15 → 当月度.
-  if (d >= 16) {
+  // 2027年1月のみ15日から翌月度。それ以外は通常どおり16日から。
+  const nextPeriodDay = y === 2027 && m === 1 ? 15 : 16;
+  if (d >= nextPeriodDay) {
     const nextMonth = m === 12 ? 1 : m + 1;
     const nextYear = m === 12 ? y + 1 : y;
     return `${nextYear}-${String(nextMonth).padStart(2,'0')}`;
@@ -76,11 +78,11 @@ export function getBillingPeriod(isoDate) {
 // 月度ラベル (YYYY-MM) → 期間レンジ {start, end}
 export function getBillingPeriodRange(yearMonth) {
   const [y, m] = yearMonth.split('-').map(Number);
-  const endDay = m === 2 ? 13 : 15;
+  const endDay = m === 2 ? 13 : (y === 2027 && m === 1 ? 14 : 15);
   let startMonth = m - 1;
   let startYear = y;
   if (startMonth === 0) { startMonth = 12; startYear--; }
-  let startDay = 16;
+  let startDay = y === 2027 && m === 2 ? 15 : 16;
   // 3月度: 2月度の終わり翌日 (2/14) 開始
   if (m === 3) { startMonth = 2; startDay = 14; }
   return {
