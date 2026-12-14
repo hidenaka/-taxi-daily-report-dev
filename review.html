@@ -65,6 +65,34 @@
 .heatgrid .cell.empty { background: #eceff1; color: #b0bec5; }
 .heatgrid .cell.low-sample { opacity: 0.4; }
 .stage-chip { margin: 2px; }
+
+.featured-days { padding: 0; overflow: hidden; }
+.featured-heading { display: flex; align-items: baseline; justify-content: space-between; padding: 16px 14px 3px; }
+.featured-heading h2 { font-size: 19px; margin: 0; }
+.featured-heading span { font-size: 11px; color: #5f6a76; }
+.featured-intro { margin: 0; padding: 0 14px 12px; color: #5f6a76; font-size: 12px; }
+.featured-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 14px 13px; }
+.featured-controls button { min-height: 44px; padding: 8px 5px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.featured-controls button[aria-pressed="true"] { color: var(--primary); border-color: var(--primary); background: #eaf3fd; box-shadow: inset 0 0 0 1px var(--primary); }
+.featured-controls button:focus-visible, .featured-day-link:focus-visible { outline: 3px solid #78b5fa; outline-offset: -3px; }
+.featured-description { margin: 0; padding: 0 14px 11px; color: #5f6a76; font-size: 12px; line-height: 1.7; }
+.featured-list-heading { display: flex; justify-content: space-between; padding: 8px 14px; border-block: 1px solid var(--border); background: #f3f6f9; font-size: 11px; color: #5f6a76; }
+.featured-day-list { list-style: none; margin: 0; padding: 0; }
+.featured-day-list li + li { border-top: 1px solid var(--border); }
+.featured-day-link { display: block; padding: 13px 14px 12px; text-decoration: none; color: var(--text); }
+.featured-day-link:hover { background: #f5f9fe; }
+.featured-row-main { display: flex; align-items: center; gap: 8px; }
+.featured-rank { display: grid; place-items: center; width: 23px; height: 23px; flex-shrink: 0; border-radius: 50%; background: #eff2f5; color: #5f6a76; font-size: 12px; font-weight: 600; }
+.featured-day-list li:first-child .featured-rank { background: #e7f2ff; color: var(--primary); }
+.featured-date { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.featured-year { color: #5f6a76; font-size: 10px; font-weight: normal; }
+.featured-value { margin-left: auto; min-width: 0; text-align: right; font-size: 19px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.featured-value small { font-size: 12px; font-weight: 600; }
+.featured-route { margin: 6px 0 3px 31px; font-size: 11px; line-height: 1.7; color: #5f6a76; overflow-wrap: anywhere; }
+.featured-report-link { display: block; padding: 6px 0 0; margin-left: 31px; font-size: 12px; font-weight: 600; color: var(--primary); }
+.featured-unknown { font-weight: 600; }
+.featured-note { margin: 0; border-top: 1px solid var(--border); padding: 10px 14px; color: #5f6a76; font-size: 10px; line-height: 1.7; }
+.featured-empty { margin: 0; padding: 12px 14px 20px; color: #5f6a76; font-size: 12px; line-height: 1.7; }
 </style>
 <style>body{visibility:hidden;pointer-events:none;}</style>
 </head>
@@ -108,6 +136,18 @@ if (location.hostname.includes('-dev')) {
       <button data-months="12">12ヶ月</button>
     </div>
     <div id="rangeInfo" class="muted" style="font-size:11px;"></div>
+  </section>
+
+  <section class="card featured-days" id="featuredDaysCard" aria-labelledby="featuredDaysTitle">
+    <div class="featured-heading"><h2 id="featuredDaysTitle">特徴的な日</h2><span>TOP10</span></div>
+    <p class="featured-intro">気になる記録から、その日の日報へ</p>
+    <div class="featured-controls" id="featuredMetricTabs" role="group" aria-label="ランキングの種類">
+      <button type="button" data-featured="fare" aria-pressed="true">最高単価</button>
+      <button type="button" data-featured="long" aria-pressed="false">拘束時間が長い</button>
+      <button type="button" data-featured="short" aria-pressed="false">拘束時間が短い</button>
+      <button type="button" data-featured="outside" aria-pressed="false">エリア外に出た回数</button>
+    </div>
+    <div id="featuredDaysBody" aria-live="polite"><p class="featured-empty">記録を読み込み中…</p></div>
   </section>
 
   <section class="card" id="trendCard">
@@ -203,6 +243,8 @@ import {
   renderVehicleTabs,
 } from './js/vehicle-filter.js';
 import { calcDailySales, calcTotalPay, calcMonthlySales } from './js/payroll.js';
+import { buildFeaturedDayRankings } from './js/featured-days.js';
+import { renderFeaturedDayRanking } from './js/featured-days-view.js';
 import { calcTimeBreakdown, dowPeriodMatrix, dowZoneMatrix, dowZoneEfficiency, dowAggregation, rankDrivesBySales, weatherSalesAggregation, WEATHER_LABELS, DOW_LABELS, isSummaryOnly, formatMin, ZONE_PRESETS, formatZoneRange, getShiftZones, dowOf, calcZoneBreakdown, zoneDailyValues, classifyEarning, stabilityTier, heatmapLegendHtml, salesStages, stageHeatmap } from './js/chart-helpers.js';
 import { renderLegalFooter } from './js/legal-footer.js';
 import { enforceAccess } from './js/access-control.js';
@@ -227,6 +269,8 @@ let currentPeriods = [];   // 現在の期間配列を保持
 let config = null;
 let periodConfigs = []; // Phase 3a: 各期を「その期に在籍した会社」の設定で計算（会社をまたいでも過去が正しい）
 let selectedMetric = 'total';
+let selectedFeaturedMetric = 'fare';
+let featuredRankings = null;
 let heatZonePreset = 'shift'; // 'human' | 'shift'
 
 document.querySelectorAll('.range-tabs button').forEach(b => {
@@ -245,6 +289,23 @@ document.querySelectorAll('#metricTabs button').forEach(b => {
     renderTrend();
   };
 });
+
+document.getElementById('featuredMetricTabs').addEventListener('click', event => {
+  const button = event.target.closest('button[data-featured]');
+  if (!button) return;
+  selectedFeaturedMetric = button.dataset.featured;
+  document.querySelectorAll('#featuredMetricTabs button').forEach(b => {
+    b.setAttribute('aria-pressed', String(b === button));
+  });
+  renderFeaturedDays();
+});
+
+function renderFeaturedDays() {
+  if (!featuredRankings) return;
+  const body = document.getElementById('featuredDaysBody');
+  body.setAttribute('aria-busy', 'false');
+  body.innerHTML = renderFeaturedDayRanking(featuredRankings, selectedFeaturedMetric);
+}
 
 function applyVehicleFilterAndRender(label) {
   const type = getActiveVehicleType();
@@ -301,6 +362,8 @@ function buildMonthSummaries(periods, filteredByMonth, rawByMonth) {
 function renderAll(periods, label) {
   document.getElementById('rangeInfo').textContent =
     `${formatBillingPeriod(periods[0])} 〜 ${formatBillingPeriod(periods[periods.length-1])} (${allDrives.length}乗務)${label || ''}`;
+  featuredRankings = buildFeaturedDayRankings(allDrives);
+  renderFeaturedDays();
   renderTrend();
   renderDow();
   renderHeatmap();
@@ -345,6 +408,10 @@ async function load() {
     applyVehicleFilterAndRender(' · 同期中…');
   } else {
     document.getElementById('rangeInfo').textContent = '読み込み中…';
+    featuredRankings = null;
+    const body = document.getElementById('featuredDaysBody');
+    body.setAttribute('aria-busy', 'true');
+    body.innerHTML = '<p class="featured-empty">記録を読み込み中…</p>';
   }
 
   // === Phase 2: バックグラウンドで最新を取得 ===
@@ -375,6 +442,9 @@ async function load() {
   } catch (e) {
     if (!cacheComplete) {
       document.getElementById('rangeInfo').textContent = `読み込み失敗: ${e.message}`;
+      const body = document.getElementById('featuredDaysBody');
+      body.setAttribute('aria-busy', 'false');
+      body.innerHTML = '<p class="featured-empty">記録を読み込めませんでした。ページを再読み込みしてください。</p>';
     }
   }
 }
