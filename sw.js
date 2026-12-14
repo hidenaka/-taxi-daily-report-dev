@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'taxi-daily-'; // このアプリ専用のキャッシュ接頭辞
-const CACHE_NAME = CACHE_PREFIX + 'v485';
+const CACHE_NAME = CACHE_PREFIX + 'v486';
 // アプリ本体（同一オリジン）。install 時に原子的にプリキャッシュする。
 const STATIC_FILES = [
   './',
@@ -168,7 +168,9 @@ const EXTERNAL_FILES = [
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(STATIC_FILES); // 同一オリジン: 原子的（1つでも失敗で install 失敗）
+    // 新版でもHTTPキャッシュの旧JSがmax-age内だと再利用されるため、ネットから再取得する。
+    // 同一オリジン: 原子的（1つでも失敗で install 失敗）。
+    await cache.addAll(STATIC_FILES.map(url => new Request(url, { cache: 'reload' })));
     await Promise.allSettled(EXTERNAL_FILES.map(u => cache.add(u))); // 外部: 失敗許容
   })());
   self.skipWaiting();
