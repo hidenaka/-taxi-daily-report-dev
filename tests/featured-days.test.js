@@ -1,7 +1,7 @@
 import { test, assert } from './run.js';
 import { classifyFeaturedPlace, buildFeaturedDayRankings } from '../js/featured-days.js';
 
-const trip = (overrides = {}) => ({ amount: 1000, boardPlace: '新宿区新宿', alightPlace: '渋谷区渋谷', ...overrides });
+const trip = (overrides = {}) => ({ amount: 1000, boardTime: '08:00', alightTime: '08:30', boardPlace: '新宿区新宿', alightPlace: '渋谷区渋谷', ...overrides });
 const drive = (date, overrides = {}) => ({ date, departureTime: '07:00', returnTime: '20:00', trips: [trip()], ...overrides });
 
 test('all Tokyo 23 wards and the two included cities are inside', () => {
@@ -118,12 +118,13 @@ test('fare accepts finite positive numeric strings and rejects invalid amounts',
   assert.equal(result.summary.fareUnavailableDays, 0);
 });
 
-test('cancelled trips are excluded from fare, exits and unknown counts', () => {
+test('cancelled trips are excluded from fare, trip time, exits and unknown counts', () => {
   const result = buildFeaturedDayRankings([drive('2026-12-01', { trips: [
-    trip(), trip({ amount: 99000, alightPlace: '横浜市', isCancel: true }),
+    trip(), trip({ amount: 99000, alightTime: '20:00', alightPlace: '横浜市', isCancel: true }),
     trip({ boardPlace: '', alightPlace: '', isCancel: true }),
   ] })]);
   assert.equal(result.fare[0].value, 1000);
+  assert.equal(result.long[0].value, 30);
   assert.equal(result.outside[0].value, 0);
   assert.equal(result.summary.unknownPlaceTrips, 0);
 });
@@ -136,16 +137,64 @@ test('each summary-only marker excludes detailed metrics while allowing real shi
   ]);
   assert.deepEqual(result.fare, []);
   assert.deepEqual(result.outside, []);
-  assert.equal(result.long.length, 3);
-  assert.deepEqual(result.summary, { days: 3, fareUnavailableDays: 3, durationUnavailableDays: 0, outsideUnavailableDays: 3, unknownPlaceTrips: 0 });
+  assert.deepEqual(result.long, []);
+  assert.equal(result.short.length, 3);
+  assert.deepEqual(result.summary, { days: 3, fareUnavailableDays: 3, tripDurationUnavailableDays: 3, durationUnavailableDays: 0, outsideUnavailableDays: 3, unknownPlaceTrips: 0 });
 });
 
-test('overnight clocks measure total restraint without subtracting rest', () => {
+test('long ranking compares the longest single passenger trip per day, not shift length or summed trips', () => {
+  const result = buildFeaturedDayRankings([
+    drive('2026-12-01', { returnTime: '06:00', trips: [
+      trip({ boardTime: '08:00', alightTime: '09:30' }),
+      trip({ boardTime: '12:00', alightTime: '13:00' }),
+    ] }),
+    drive('2026-12-02', { returnTime: '15:00', trips: [
+      trip({ boardTime: '10:00', alightTime: '12:00', boardPlace: '港区赤坂', alightPlace: '横浜市西区' }),
+    ] }),
+  ]);
+  assert.deepEqual(result.long, [
+    { date: '2026-12-02', value: 120, boardTime: '10:00', alightTime: '12:00', boardPlace: '港区赤坂', alightPlace: '横浜市西区' },
+    { date: '2026-12-01', value: 90, boardTime: '08:00', alightTime: '09:30', boardPlace: '新宿区新宿', alightPlace: '渋谷区渋谷' },
+  ]);
+  assert.deepEqual(result.short.map(row => row.value), [480, 1380]);
+});
+
+test('single trip time needs only recorded boarding and alighting clocks, independent of fare or shift clocks', () => {
+  const result = buildFeaturedDayRankings([drive('2026-12-01', {
+    departureTime: '', returnTime: '', trips: [trip({ amount: null, boardPlace: null, alightPlace: null })],
+  })]);
+  assert.deepEqual(result.long, [{ date: '2026-12-01', value: 30,
+    boardTime: '08:00', alightTime: '08:30', boardPlace: '', alightPlace: '' }]);
+  assert.deepEqual(result.short, []);
+  assert.equal(result.summary.tripDurationUnavailableDays, 0);
+});
+
+test('single passenger trips handle midnight and explicit next-day clocks', () => {
+  const result = buildFeaturedDayRankings([
+    drive('2026-12-01', { trips: [trip({ boardTime: '23:40', alightTime: '01:10' })] }),
+    drive('2026-12-02', { trips: [trip({ boardTime: '23:30', alightTime: '25:30' })] }),
+    drive('2026-12-03', { trips: [trip({ boardTime: '26:00', alightTime: '27:00' })] }),
+    drive('2026-12-04', { trips: [trip({ boardTime: '47:30', alightTime: '00:15' })] }),
+  ]);
+  assert.deepEqual(result.long.map(row => row.value), [120, 90, 60, 45]);
+});
+
+test('missing, malformed and zero-length passenger times never fall back to shift duration', () => {
+  const clocks = [['', '09:00'], ['08:00', null], ['08:00', '08:00'], ['08:00', '48:00'],
+    ['08:60', '09:00'], ['-1:00', '09:00'], ['08:00', '9:0'], [800, '09:00']];
+  const result = buildFeaturedDayRankings(clocks.map(([boardTime, alightTime], i) =>
+    drive(`2026-12-${String(i + 1).padStart(2, '0')}`, { trips: [trip({ boardTime, alightTime })] })));
+  assert.deepEqual(result.long, []);
+  assert.equal(result.short.length, clocks.length);
+  assert.equal(result.summary.tripDurationUnavailableDays, clocks.length);
+});
+
+test('daily business time spans departure to return without subtracting rest', () => {
   const result = buildFeaturedDayRankings([drive('2026-12-01', {
     departureTime: '7:00', returnTime: '02:20', rests: [{ startTime: '12:00', endTime: '14:00' }],
   })]);
-  assert.deepEqual(result.long, [{ date: '2026-12-01', value: 1160, departureTime: '7:00', returnTime: '02:20' }]);
-  assert.deepEqual(result.short, result.long);
+  assert.deepEqual(result.short, [{ date: '2026-12-01', value: 1160, departureTime: '7:00', returnTime: '02:20' }]);
+  assert.equal(result.long[0].value, 30);
 });
 
 test('explicit next-day hours are accepted up to 47', () => {
@@ -154,7 +203,6 @@ test('explicit next-day hours are accepted up to 47', () => {
     drive('2026-12-02', { departureTime: '26:00', returnTime: '27:00' }),
     drive('2026-12-03', { departureTime: '46:00', returnTime: '47:59' }),
   ]);
-  assert.deepEqual(result.long.map(({ value }) => value), [1140, 119, 60]);
   assert.deepEqual(result.short.map(({ value }) => value), [60, 119, 1140]);
 });
 
@@ -174,7 +222,7 @@ test('missing clocks, invalid clocks and nonpositive durations are unavailable',
     ['07:00', '8:0'], ['seven', '20:00'], [700, '20:00'],
   ];
   const result = buildFeaturedDayRankings(invalid.map(([departureTime, returnTime], i) => drive(`2026-12-${String(i + 1).padStart(2, '0')}`, { departureTime, returnTime })));
-  assert.deepEqual(result.long, []);
+  assert.equal(result.long.length, invalid.length);
   assert.deepEqual(result.short, []);
   assert.equal(result.summary.durationUnavailableDays, invalid.length);
 });
@@ -254,16 +302,17 @@ test('ties use newest ISO date first for every metric and limits do not change s
   const drives = ['2026-12-01', '2026-12-03', '2026-12-02'].map(date => drive(date));
   const result = buildFeaturedDayRankings(drives, 2);
   for (const metric of ['fare', 'long', 'short', 'outside']) assert.deepEqual(result[metric].map(row => row.date), ['2026-12-03', '2026-12-02']);
-  assert.deepEqual(result.summary, { days: 3, fareUnavailableDays: 0, durationUnavailableDays: 0, outsideUnavailableDays: 0, unknownPlaceTrips: 0 });
+  assert.deepEqual(result.summary, { days: 3, fareUnavailableDays: 0, tripDurationUnavailableDays: 0, durationUnavailableDays: 0, outsideUnavailableDays: 0, unknownPlaceTrips: 0 });
   assert.equal(buildFeaturedDayRankings(drives, 0).fare.length, 0);
   assert.equal(buildFeaturedDayRankings(drives, 0).summary.days, 3);
 });
 
 test('default limit is ten and numeric metrics determine ranking order', () => {
   const result = buildFeaturedDayRankings(Array.from({ length: 12 }, (_, i) => drive(`2026-12-${String(i + 1).padStart(2, '0')}`, {
-    returnTime: `${8 + i}:00`, trips: Array.from({ length: i + 1 }, () => trip({ amount: i + 1, alightPlace: '横浜市' })),
+    returnTime: `${8 + i}:00`, trips: Array.from({ length: i + 1 }, () => trip({ amount: i + 1, alightTime: `${9 + i}:00`, alightPlace: '横浜市' })),
   })));
   assert.equal(result.fare.length, 10);
+  assert.equal(result.long.length, 10);
   assert.equal(result.outside.length, 10);
   assert.equal(result.long[0].value, 720);
   assert.equal(result.short[0].value, 60);

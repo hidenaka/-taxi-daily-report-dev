@@ -6,14 +6,14 @@ const METRICS = {
     note: '各日の最高の1乗車を表示。キャンセルや合計のみの記録は対象外です。'
   },
   long: {
-    label: '拘束時間',
-    description: '出庫から帰庫までの長い順。休憩を含む拘束時間で比べます。',
-    empty: '出庫・帰庫の時刻を確認できる記録がありません。',
-    note: '出庫・帰庫が記録され、0分より長い日を表示します。'
+    label: '1回の実車時間',
+    description: '1回の乗車から降車までの実車時間が長い順。各日の最も長い1乗車で比べます。',
+    empty: '乗車・降車の時刻を確認できる乗車明細がありません。',
+    note: '各日の最も長い1乗車を表示。キャンセル、時刻不明、0分、合計のみの記録は対象外です。'
   },
   short: {
-    label: '拘束時間',
-    description: '出庫から帰庫までの短い順。休憩を含む拘束時間で比べます。',
+    label: '1日の営業時間',
+    description: '1日の営業時間が短い順。出庫から帰庫まで、休憩を含む時間で比べます。',
     empty: '出庫・帰庫の時刻を確認できる記録がありません。',
     note: '出庫・帰庫が記録され、0分より長い日を表示します。'
   },
@@ -63,11 +63,18 @@ function displayValue(row, metric) {
   return `${hours}<small>時間</small>${minutes ? `${minutes}<small>分</small>` : ''}`;
 }
 
+function displayRoute(row) {
+  const board = typeof row.boardPlace === 'string' && row.boardPlace.trim() ? row.boardPlace : '乗車地未記録';
+  const alight = typeof row.alightPlace === 'string' && row.alightPlace.trim() ? row.alightPlace : '降車地未記録';
+  return `${escapeHtml(board)} → ${escapeHtml(alight)}`;
+}
+
 function displaySubtitle(row, metric) {
-  if (metric === 'fare') {
-    const board = typeof row.boardPlace === 'string' && row.boardPlace.trim() ? row.boardPlace : '乗車地未記録';
-    const alight = typeof row.alightPlace === 'string' && row.alightPlace.trim() ? row.alightPlace : '降車地未記録';
-    return `${escapeHtml(board)} → ${escapeHtml(alight)}`;
+  if (metric === 'fare') return displayRoute(row);
+  if (metric === 'long') {
+    const boarding = clockMinutes(row.boardTime);
+    const alighting = boarding === null ? null : boarding + Number(row.value);
+    return `乗車 ${displayClock(boarding)} → 降車 ${displayClock(alighting)}<br>${displayRoute(row)}`;
   }
   if (metric === 'outside') {
     const destinations = Array.isArray(row.destinations) ? row.destinations : [];

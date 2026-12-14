@@ -15,11 +15,12 @@ Files: `js/featured-days.js`, `tests/featured-days.test.js`, `js/data/featured-c
 
 ```js
 const d = {date:'2026-12-12', departureTime:'07:00', returnTime:'02:20',
-  trips:[{amount:29800,boardPlace:'新宿区新宿',alightPlace:'千葉県成田市'},
+  trips:[{amount:29800,boardTime:'23:00',alightTime:'00:30',boardPlace:'新宿区新宿',alightPlace:'千葉県成田市'},
          {amount:70000,isCancel:true}]};
 const r = buildFeaturedDayRankings([d]);
 assert.equal(r.fare[0].value, 29800);
-assert.equal(r.long[0].value, 1160);
+assert.equal(r.long[0].value, 90);
+assert.equal(r.short[0].value, 1160);
 assert.equal(r.outside[0].value, 1);
 ```
 
@@ -60,3 +61,11 @@ Files: 上記のファイル、設計・計画書、ルート `SESSION.md`.
 - 仕様レビュー・品質レビューとも指摘解消済み。
 - 実ブラウザーで3/6/12月度、車種、4指標、日報URLを確認。320px/390pxで横はみ出しなし、切替ボタン44px以上。
 - 配信後の状態と本番確認待ちはプロジェクトルートのSESSION.mdへ記録する。
+
+## 2026-12-15 時間の意味の訂正
+- [x] ユーザーの訂正: 長い方は1回の実車時間、短い方は1日の営業時間。表示名と集計を分離する。
+- [x] 回帰テストを先に作り、旧実装で13件失敗することを確認。
+- [x] 各日の最長1乗車を乗降時刻で計算し、出庫〜帰庫の短い順は維持する。日またぎ、キャンセル、合計のみ、時刻不明を扱う。
+- [x] 乗降時刻・場所と日報リンクの表示へ変更。関連47件が成功。
+- [x] 全体1391件成功、独立レビュー承認。390px/320pxで横はみ出しなし・ボタン44px以上。期間/車種切替、乗降時刻、日報URLを確認。
+- [ ] devへ反映してスクショ提示。本番タグは画面確認後。

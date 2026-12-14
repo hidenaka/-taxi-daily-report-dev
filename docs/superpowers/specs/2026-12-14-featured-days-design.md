@@ -1,13 +1,14 @@
 # 分析「特徴的な日」
 
 ## 確認済みの目的
-分析→振り返りの分析期間の下に、最高単価・拘束時間が長い日・短い日・指定エリア外へ出た回数の4つのTOP10を追加する。各行から既存の `detail.html?date=YYYY-MM-DD` を開く。
+分析→振り返りの分析期間の下に、最高単価・1回の実車時間が長い日・1日の営業時間が短い日・指定エリア外へ出た回数の4つのTOP10を追加する。各行から既存の `detail.html?date=YYYY-MM-DD` を開く。
 ユーザーは画面案を確認し、「最高単価」が1回の乗車運賃であることを2026-12-14に確認した。1日につき最高額の乗車1件を採用する。
 
 ## 集計の定義
 - 個人の日報のみ。既存の3/6/12月度、車種の絞り込みを引き継ぐ。
 - 最高単価: キャンセルを除いた1乗車の税込運賃。合計だけの記録を1乗車として扱わない。欠損・非数値・非正値は対象外。
-- 拘束時間: 休憩を含む出庫〜帰庫。翌日への日またぎを扱い、両時刻がない日や0分を除外する。合計のみの日でも両時刻が明示されていれば利用できる。
+- 実車時間が長い: 2026-12-15の訂正により、1回の乗車〜降車の長い順。各日の最も長い1乗車を採用し、乗降時刻と場所を表示する。1日の出庫〜帰庫や全乗車の合計時間は使わない。キャンセル、合計のみ、乗降時刻の欠損・不正・0分は除外し、出帰庫時刻や運賃がなくても乗降時刻が分かれば集計できる。
+- 営業時間が短い: 1日の出庫〜帰庫の短い順（休憩を含む）。翌日への日またぎを扱い、両時刻がない日や0分を除外する。合計のみの日でも両時刻が明示されていれば利用できる。
 - エリア外: 東京23区・三鷹市・武蔵野市の内側で乗せ、外側で降ろした乗車を1回と数える。空車移動や途中通過は数えない。
 - 住所は記録された都道府県・市区町村名で判定する。県市の指定を省略した23区名は都内の表記として扱う。明示された都道府県・市名を優先し、千葉市中央区等を東京と混同しない。地名だけで確定できない場合は不明。
 - 市名は総務省の公開一覧から取り出した全国の市名と照合する。施設名の一部を市と見なさず、「築地市場」「四日市駅」「八日市場駅」「茨木市駅」のような施設・駅名だけの表記は不明。「横浜市横浜駅」のように自治体の表記と場所の表記が分かれる住所は市名を使える。
@@ -22,10 +23,10 @@ classifyFeaturedPlace(place) // { status: 'inside'|'outside'|'unknown', area: st
 buildFeaturedDayRankings(drives, limit = 10)
 // {
 //   fare: [{ date, value, boardPlace, alightPlace }],
-//   long: [{ date, value, departureTime, returnTime }],
+//   long: [{ date, value, boardTime, alightTime, boardPlace, alightPlace }],
 //   short: [{ date, value, departureTime, returnTime }],
 //   outside: [{ date, value, unknownTrips, destinations: [{ place, count }] }],
-//   summary: { days, fareUnavailableDays, durationUnavailableDays,
+//   summary: { days, fareUnavailableDays, tripDurationUnavailableDays, durationUnavailableDays,
 //              outsideUnavailableDays, unknownPlaceTrips }
 // }
 ```

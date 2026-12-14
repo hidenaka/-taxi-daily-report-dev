@@ -63,6 +63,14 @@ function clockMinutes(value) {
   return Number(match[1]) * 60 + Number(match[2]);
 }
 
+function elapsedMinutes(startClock, endClock) {
+  const start = clockMinutes(startClock);
+  let end = clockMinutes(endClock);
+  if (start === null || end === null) return null;
+  while (end < start) end += 1440;
+  return end > start ? end - start : null;
+}
+
 function positiveFare(value) {
   if (typeof value !== 'number' && typeof value !== 'string') return null;
   if (typeof value === 'string' && !value.trim()) return null;
@@ -79,35 +87,36 @@ const highestFirst = (a, b) => b.value - a.value || newestDateFirst(a, b);
 const lowestFirst = (a, b) => a.value - b.value || newestDateFirst(a, b);
 
 export function buildFeaturedDayRankings(drives, limit = 10) {
-  const fare = [], durations = [], outside = [];
-  const summary = { days: 0, fareUnavailableDays: 0, durationUnavailableDays: 0, outsideUnavailableDays: 0, unknownPlaceTrips: 0 };
+  const fare = [], tripDurations = [], durations = [], outside = [];
+  const summary = { days: 0, fareUnavailableDays: 0, tripDurationUnavailableDays: 0, durationUnavailableDays: 0, outsideUnavailableDays: 0, unknownPlaceTrips: 0 };
   const seenDates = new Set();
   for (const drive of Array.isArray(drives) ? drives : []) {
     if (!isRecord(drive) || !isValidDate(drive.date) || seenDates.has(drive.date)) continue;
     seenDates.add(drive.date);
     summary.days++;
 
-    const departure = clockMinutes(drive.departureTime);
-    let returned = clockMinutes(drive.returnTime);
-    while (departure !== null && returned !== null && returned < departure) returned += 1440;
-    if (departure !== null && returned !== null && returned > departure) {
-      durations.push({ date: drive.date, value: returned - departure, departureTime: drive.departureTime, returnTime: drive.returnTime });
+    const dailyDuration = elapsedMinutes(drive.departureTime, drive.returnTime);
+    if (dailyDuration !== null) {
+      durations.push({ date: drive.date, value: dailyDuration, departureTime: drive.departureTime, returnTime: drive.returnTime });
     } else summary.durationUnavailableDays++;
 
     const trips = Array.isArray(drive.trips) ? drive.trips.filter(isRecord) : [];
     if (isSummaryOnly({ ...drive, trips })) {
       summary.fareUnavailableDays++;
+      summary.tripDurationUnavailableDays++;
       summary.outsideUnavailableDays++;
       continue;
     }
 
-    let topTrip = null, topFare = 0, tripCount = 0, exits = 0, unknownTrips = 0;
+    let topTrip = null, topFare = 0, longestTrip = null, longestDuration = 0, tripCount = 0, exits = 0, unknownTrips = 0;
     const destinations = new Map();
     for (const trip of trips) {
       if (trip.isCancel) continue;
       tripCount++;
       const amount = positiveFare(trip.amount);
       if (amount !== null && amount > topFare) { topFare = amount; topTrip = trip; }
+      const duration = elapsedMinutes(trip.boardTime, trip.alightTime);
+      if (duration !== null && duration > longestDuration) { longestDuration = duration; longestTrip = trip; }
       const pickup = classifyFeaturedPlace(trip.boardPlace);
       const dropoff = classifyFeaturedPlace(trip.alightPlace);
       if (pickup.status === 'outside' || dropoff.status === 'inside') continue;
@@ -118,11 +127,13 @@ export function buildFeaturedDayRankings(drives, limit = 10) {
     }
     if (topTrip) fare.push({ date: drive.date, value: topFare, boardPlace: typeof topTrip.boardPlace === 'string' ? topTrip.boardPlace : '', alightPlace: typeof topTrip.alightPlace === 'string' ? topTrip.alightPlace : '' });
     else summary.fareUnavailableDays++;
+    if (longestTrip) tripDurations.push({ date: drive.date, value: longestDuration, boardTime: longestTrip.boardTime, alightTime: longestTrip.alightTime, boardPlace: typeof longestTrip.boardPlace === 'string' ? longestTrip.boardPlace : '', alightPlace: typeof longestTrip.alightPlace === 'string' ? longestTrip.alightPlace : '' });
+    else summary.tripDurationUnavailableDays++;
     summary.unknownPlaceTrips += unknownTrips;
     if (tripCount > 0 && (exits > 0 || unknownTrips === 0)) {
       outside.push({ date: drive.date, value: exits, unknownTrips, destinations: [...destinations].map(([place, count]) => ({ place, count })).sort((a, b) => b.count - a.count || compareNames(a.place, b.place)) });
     } else summary.outsideUnavailableDays++;
   }
   const count = typeof limit === 'number' && Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 10;
-  return { fare: fare.sort(highestFirst).slice(0, count), long: [...durations].sort(highestFirst).slice(0, count), short: durations.sort(lowestFirst).slice(0, count), outside: outside.sort(highestFirst).slice(0, count), summary };
+  return { fare: fare.sort(highestFirst).slice(0, count), long: tripDurations.sort(highestFirst).slice(0, count), short: durations.sort(lowestFirst).slice(0, count), outside: outside.sort(highestFirst).slice(0, count), summary };
 }
