@@ -5,6 +5,7 @@
 
 import { loadImage, createCanvas } from "ppu-ocv";
 import { recognizeHeaderBoxes } from "./ocr-engine.js";
+import { readTotalKm } from "./header-distance.js";
 
 // ラベルboxの近傍下方から値boxを1つ選ぶ。
 // label の下辺からの y差 [minDy,maxDy]、x中心差 |dx| < maxDx の範囲で、
@@ -43,13 +44,6 @@ function pickTime(text) {
   return `${m[1].padStart(2, "0")}:${m[2]}`;
 }
 
-// テキストが純粋な整数なら数値に。
-function pickInt(text) {
-  const t = String(text).trim();
-  if (!/^-?\d+$/.test(t)) return null;
-  return parseInt(t, 10);
-}
-
 /**
  * ヘッダー帯のOCRボックス配列からヘッダー値を抽出する純粋関数。
  * @param {Array<{text:string,bbox:number[],confidence:number}>} boxes
@@ -77,10 +71,10 @@ export function parseHeaderBoxes(boxes) {
   }
 
   // 走行KM: 「走行」かつ「KM/Km/ＫＭ」を含むラベル（「走行時間」「実車KM」を除外）。
-  // maxDx は狭め（120）。走行KMセルの隣に実車KMの値が並ぶため、x距離で排除する。
+  // 当日形式は今回、累計形式は差引。右側の当日運賃と照合して段を選ぶ。
   const kmLabel = find((t) => t.includes("走行") && /K[Mm]|ＫＭ/.test(t));
   if (kmLabel) {
-    result.totalKm = valueBelow(boxes, kmLabel, { minDy: 10, maxDy: 160, maxDx: 120 }, pickInt);
+    result.totalKm = readTotalKm(boxes, kmLabel);
   }
 
   return result;
