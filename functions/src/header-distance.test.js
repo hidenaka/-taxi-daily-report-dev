@@ -115,15 +115,64 @@ test('currency commas and fullwidth digits are normalized for row matching', () 
   assert.equal(km(boxes), 253);
 });
 
-test('the previous single-value header stays compatible', () => {
+test('a single value without readable row names is not enough to auto-fill distance', () => {
   assert.equal(km([
     {text:'走行KM',bbox:[1554,444,1700,475]},
     {text:'実車KM',bbox:[1329,449,1470,480]},
     {text:'309',bbox:[1655,512,1720,543]},
     {text:'170',bbox:[1431,518,1496,549]},
-  ]), 309);
+  ]), null);
 });
 
 test('unlabelled multiple values never fall back to the first odometer reading', () => {
   assert.equal(km(photo1.filter(b => !['今回','前回','差引'].includes(b.text))), null);
+});
+
+test('unreadable row names and only the previous distance left never import 453', () => {
+  const boxes = photo2.filter(b => !['今回','前回','差引','341','-112'].includes(b.text));
+  assert.equal(km(boxes), null);
+});
+
+test('the previous row cannot be selected even if its fare matches the daily summary', () => {
+  assert.equal(km(replace(photo2, '106,190', '87,850')), null);
+});
+
+test('all three row names must be readable before selecting a distance', () => {
+  for (const name of ['今回','前回','差引']) {
+    assert.equal(km(photo2.filter(b => b.text !== name)), null, name);
+  }
+});
+
+test('swapped current and previous row labels cannot establish a valid row order', () => {
+  const boxes = replace(photo2, '106,190', '87,850').map(b => ({...b,
+    text:b.text === '今回' ? '前回' : b.text === '前回' ? '今回' : b.text}));
+  assert.equal(km(boxes), null);
+});
+
+test('a duplicate row name is ambiguous even if a fare matches', () => {
+  const previous = photo2.find(b => b.text === '前回');
+  assert.equal(km([...photo2, {...previous, text:'今回'}]), null);
+});
+
+test('a tall previous-distance OCR box cannot overlap into the current row', () => {
+  const boxes = photo2.filter(b => b.text !== '341').map(b => b.text === '453'
+    ? {...b, bbox:[1577,569,1664,678]} : b);
+  assert.equal(km(boxes), null);
+});
+
+test('a previous-distance box spanning two rows is rejected even if its center moves toward current', () => {
+  for (const [top,bottom] of [[518,660],[532,620],[560,620],[545,630]]) {
+    const boxes = photo2.filter(b => b.text !== '341').map(b => b.text === '453'
+      ? {...b, bbox:[1577,top,1664,bottom]} : b);
+    assert.equal(km(boxes), null, `${top}..${bottom}`);
+  }
+});
+
+test('dropping row labels or distance values can never turn 341 into the previous 453', () => {
+  const removable = ['今回','前回','差引','341','453','-112'];
+  for (let mask=0; mask<2**removable.length; mask++) {
+    const removed = removable.filter((_,i) => mask & (1<<i));
+    const result = km(photo2.filter(b => !removed.includes(b.text)));
+    assert.ok(result === 341 || result === null, `mask=${mask}, distance=${result}`);
+  }
 });

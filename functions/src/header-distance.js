@@ -24,9 +24,19 @@ function columnValues(boxes, label) {
     Math.abs(centerX(box) - centerX(label)) < maxDx);
 }
 
-function valueAtRow(values, row) {
+function valueAtRow(values, row, rows) {
   if (!row) return null;
-  const numbers = new Set(values.filter(box => sameRow(box, row)).map(box => integer(box.text)));
+  const index = rows.indexOf(row);
+  const top = index > 0 ? (centerY(rows[index-1]) + centerY(row)) / 2 : -Infinity;
+  const bottom = index < rows.length-1 ? (centerY(row) + centerY(rows[index+1])) / 2 : Infinity;
+  const numbers = new Set(values.filter(box => {
+    const distance = Math.abs(centerY(box) - centerY(row));
+    // The entire OCR box must stay inside this row's midpoint boundaries.
+    // Its center alone can move toward the wrong row when the box is too tall.
+    return box.bbox[1] >= top && box.bbox[3] <= bottom &&
+      distance <= Math.min(height(box), height(row)) * 0.65 &&
+      rows.every(other => other === row || distance < Math.abs(centerY(box) - centerY(other)));
+  }).map(box => integer(box.text)));
   return numbers.size === 1 ? [...numbers][0] : null;
 }
 
@@ -52,12 +62,13 @@ export function readTotalKm(boxes, kmLabel) {
     box.bbox[2] < kmLabel.bbox[0] && centerY(box) > kmLabel.bbox[3] &&
     centerY(box) < kmLabel.bbox[3] + height(kmLabel) * 6);
 
-  // Preserve old single-value OCR results, but do not mistake an unlabeled
-  // multirow counter for a daily distance when the row names were unreadable.
-  if (!rowLabels.length && distances.length === 1) {
-    const value = integer(distances[0].text);
-    return value >= 0 ? value : null;
-  }
+  // A lone number could be the previous reading with other cells missed by OCR.
+  // Require all three row names in their printed order before using any value.
+  const namedRows = ['今回', '前回', '差引'].map(name =>
+    rowLabels.filter(box => normalized(box.text) === name));
+  if (namedRows.some(rows => rows.length !== 1)) return null;
+  const rows = namedRows.map(matches => matches[0]);
+  if (!(centerY(rows[0]) < centerY(rows[1]) && centerY(rows[1]) < centerY(rows[2]))) return null;
 
   const fares = usable.filter(box => normalized(box.text) === '運賃' &&
     box.bbox[0] > kmLabel.bbox[2] && sameRow(box, kmLabel))
@@ -70,14 +81,13 @@ export function readTotalKm(boxes, kmLabel) {
   const dailyFare = [...dailyFares][0];
   const fareValues = columnValues(usable, tableFare);
   const selectedDistances = [];
-  for (const name of ['今回', '差引']) {
-    const rows = rowLabels.filter(box => normalized(box.text) === name);
-    if (rows.length !== 1) continue;
-    const fare = valueAtRow(fareValues, rows[0]);
+  for (const index of [0, 2]) { // 今回 or 差引 only. Never 前回 (index 1).
+    const row = rows[index];
+    const fare = valueAtRow(fareValues, row, rows);
     // The supplied cumulative report differs by 190 yen; allow a small
     // accounting/rounding difference, but leave unmatched/ambiguous rows unknown.
     if (fare === null || fare < 0 || Math.abs(fare - dailyFare) > Math.max(1, dailyFare * 0.01)) continue;
-    const distance = valueAtRow(distances, rows[0]);
+    const distance = valueAtRow(distances, row, rows);
     if (distance === null || distance < 0) return null;
     selectedDistances.push(distance);
   }

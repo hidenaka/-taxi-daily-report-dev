@@ -19,17 +19,17 @@ const realBoxes = [
   { text: "170", bbox: [1431, 518, 1496, 549], confidence: 0.9 },
 ];
 
-test("実OCRボックスから4項目を抽出する", () => {
+test("実OCR抜粋から日付と時刻を抽出し、段の情報がない走行KMは未確定にする", () => {
   const h = parseHeaderBoxes(realBoxes);
   assert.equal(h.date, "2026-05-10");
   assert.equal(h.departTime, "07:07");
   assert.equal(h.returnTime, "00:39");
-  assert.equal(h.totalKm, 309);
+  assert.equal(h.totalKm, null);
 });
 
-test("走行KMと実車KMを混同しない（実車KM値を拾わない）", () => {
+test("段を特定できない抜粋から走行KMも実車KMも自動入力しない", () => {
   const h = parseHeaderBoxes(realBoxes);
-  assert.equal(h.totalKm, 309); // 170(実車KM) ではない
+  assert.equal(h.totalKm, null); // 行が不明な309や、隣列の170を採用しない
 });
 
 test("ボックスが空なら全項目 null", () => {
