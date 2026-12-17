@@ -63,7 +63,7 @@ if (location.hostname.includes('-dev')) {
 }
 </script>
 <main style="padding:14px;max-width:440px;margin:0 auto;">
-  <a href="index.html" class="back-link">← ホームに戻る</a>
+  <a href="index.html" class="back-link" id="homeLink" style="display:none;">← ホームに戻る</a>
   <h1>ログイン / 新規登録</h1>
 
   <div id="alreadyBox" class="msg info" style="display:none;">
@@ -185,7 +185,8 @@ if (location.hostname.includes('-dev')) {
 </main>
 <script type="module">
 import { renderLegalFooter } from './js/legal-footer.js';
-import { waitForAuth, isEmailAuth, loginWithUserId, signUp } from './js/firebase-auth.js';
+import { initAuth, loginWithUserId, signUp } from './js/firebase-auth.js';
+import { getPostLoginPath } from './js/login-routing.js';
 import { loadInviteSlug, validateInviteSlug, fetchCompanyExists, checkInviteAndWarn } from './js/invite-url.js';
 import { generateSlug } from './js/slug-gen.js';
 import { validateSignupFields, buildNotifyPayload, postSignupNotify } from './js/signup-notify.js';
@@ -274,9 +275,7 @@ genBtn?.addEventListener('click', () => {
 });
 
 const params = new URLSearchParams(location.search);
-// next: ローカルの html ページのみ許可（オープンリダイレクト防止）
-const rawNext = params.get('next') || '';
-const next = /^[a-zA-Z0-9_-]+\.html$/.test(rawNext) ? rawNext : 'index.html';
+const next = getPostLoginPath(params.get('next') || '');
 
 function go() { location.href = next; }
 
@@ -489,8 +488,8 @@ function setupSuccessScreenActions(uid, password) {
 // 既にログイン済み（メール認証）なら、フォームを隠して先へ進む案内
 (async () => {
   try {
-    await waitForAuth();
-    if (isEmailAuth()) {
+    if (await initAuth()) {
+      document.getElementById('homeLink').style.display = '';
       document.getElementById('authBox').style.display = 'none';
       document.getElementById('alreadyLink').href = next;
       document.getElementById('alreadyBox').style.display = '';

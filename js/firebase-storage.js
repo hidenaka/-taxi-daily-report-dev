@@ -1,7 +1,7 @@
 // Firestore Storage - Replaces GitHub-based storage
 import { db } from './firebase-init.js';
 import { getUserId, waitForAuth, setUserId as fbSetUserId, getCurrentUser } from './firebase-auth.js';
-import { DEFAULT_USER_ID, isValidUserId, normalizeUserId } from './userid.js';
+import { isValidUserId, normalizeUserId } from './userid.js';
 import { getBillingPeriodRange } from './app.js';
 import { DEFAULT_CONFIG } from './default-config.js';
 import { filterParticipatingUserIds } from './user-doc.js';
@@ -23,9 +23,8 @@ import {
 // アカウント切替後に別ユーザーのキャッシュを読まないための構造的防止策。
 const CACHE_TTL_MS = 5 * 60 * 1000;        // 5分
 const _ls = () => (typeof localStorage !== 'undefined' ? localStorage : null);
-// 現ユーザー別のキャッシュキー。getUserId() は currentUserId || localStorage.taxi_user_id。
-const _drivesKey = (period) => userScopedKey(DRIVES_CACHE_PREFIX, getUserId(), period);
-const _configKey = () => userScopedKey(CONFIG_CACHE_PREFIX, getUserId());
+const _drivesKey = (userId, period) => userScopedKey(DRIVES_CACHE_PREFIX, userId, period);
+const _configKey = (userId) => userScopedKey(CONFIG_CACHE_PREFIX, userId);
 
 function invalidateDrivesCache() {
   const s = _ls(); if (s) clearByPrefix(s, DRIVES_CACHE_PREFIX);
@@ -101,16 +100,13 @@ export async function deleteDrive(date) {
 }
 
 export async function getDrivesForMonth(period) {
-  // キャッシュ優先: TTL 以内なら Firestore へ往復せず即返し（画面遷移を即時化）。
-  // 認証待ちより前に返すことで、ウォーム遷移では auth の再検証もスキップできる。
-  const s = _ls();
-  if (s) {
-    const cached = readFresh(s, _drivesKey(period), CACHE_TTL_MS, Date.now());
-    if (cached) return cached;
-  }
-
   await waitForAuth();
   const userId = getUserId();
+  const key = _drivesKey(userId, period);
+  const s = _ls();
+  const cached = s && readFresh(s, key, CACHE_TTL_MS, Date.now());
+  if (cached) return cached;
+
   const { start, end } = getBillingPeriodRange(period);
 
   // orderBy を使わず範囲フィルタのみ（複合インデックス不要）
@@ -125,7 +121,7 @@ export async function getDrivesForMonth(period) {
   const drives = drivesFromServerSnapshot(snap);
   // クライアント側でソート
   drives.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-  if (s) writeCache(s, _drivesKey(period), drives, Date.now());
+  if (s) writeCache(s, key, drives, Date.now());
   return drives;
 }
 
@@ -152,16 +148,13 @@ export async function getAllDriveDates() {
 // ========== CONFIG ==========
 
 export async function getConfig() {
-  // キャッシュ優先: TTL 以内なら userConfig + 会社プロファイルの往復(計3回)を丸ごとスキップ。
-  // 設定の変更は saveConfig / 会社切替で無効化される。
-  const s = _ls();
-  if (s) {
-    const cached = readFresh(s, _configKey(), CACHE_TTL_MS, Date.now());
-    if (cached) return cached;
-  }
-
   await waitForAuth();
   const userId = getUserId();
+  const key = _configKey(userId);
+  const s = _ls();
+  const cached = s && readFresh(s, key, CACHE_TTL_MS, Date.now());
+  if (cached) return cached;
+
   const ref = doc(db, 'userConfigs', userId);
   const snap = await getDoc(ref);
   let userConfig;
@@ -179,7 +172,7 @@ export async function getConfig() {
   const companyProfile = await loadCompanyProfile();
   const { mergeCompanyConfig } = await import('./company-config.js');
   const merged = mergeCompanyConfig(companyProfile, userConfig);
-  if (s) writeCache(s, _configKey(), merged, Date.now());
+  if (s) writeCache(s, key, merged, Date.now());
   return merged;
 }
 
@@ -336,21 +329,27 @@ export async function flushPendingQueue() {
 // getConfig / getDrivesForMonth が内部で同じキー・TTL を使う。
 
 export function getConfigCached() {
-  const s = _ls(); if (!s) return null;
-  return readFresh(s, _configKey(), CACHE_TTL_MS, Date.now());
+  const userId = getUserId();
+  const s = _ls();
+  return s && userId ? readFresh(s, _configKey(userId), CACHE_TTL_MS, Date.now()) : null;
 }
 
 export function cacheConfig(config) {
-  const s = _ls(); if (s) writeCache(s, _configKey(), config, Date.now());
+  const userId = getUserId();
+  const s = _ls();
+  if (s && userId) writeCache(s, _configKey(userId), config, Date.now());
 }
 
 export function getDrivesForMonthCached(period) {
-  const s = _ls(); if (!s) return null;
-  return readFresh(s, _drivesKey(period), CACHE_TTL_MS, Date.now());
+  const userId = getUserId();
+  const s = _ls();
+  return s && userId ? readFresh(s, _drivesKey(userId, period), CACHE_TTL_MS, Date.now()) : null;
 }
 
 export function cacheDrivesForMonth(period, drives) {
-  const s = _ls(); if (s) writeCache(s, _drivesKey(period), drives, Date.now());
+  const userId = getUserId();
+  const s = _ls();
+  if (s && userId) writeCache(s, _drivesKey(userId, period), drives, Date.now());
 }
 
 // ========== COMPATIBILITY EXPORTS (match storage-github.js interface) ==========
@@ -358,13 +357,7 @@ export function cacheDrivesForMonth(period, drives) {
 const USER_ID_KEY = 'taxi_user_id';
 
 export function getMyUserId() {
-  // Prefer Firebase auth userId, fallback to localStorage
-  const fbUid = getUserId();
-  if (fbUid) return fbUid;
-  const raw = localStorage.getItem(USER_ID_KEY);
-  if (!raw) return DEFAULT_USER_ID;
-  const norm = normalizeUserId(raw);
-  return isValidUserId(norm) ? norm : DEFAULT_USER_ID;
+  return getUserId();
 }
 
 export function setMyUserId(id) {

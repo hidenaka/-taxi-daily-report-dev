@@ -20,6 +20,7 @@
 <link rel="modulepreload" href="js/firebase-storage.js">
 <link rel="modulepreload" href="js/storage.js">
 <link rel="stylesheet" href="css/style.css">
+<style>body{visibility:hidden}</style>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -115,7 +116,6 @@ if (location.hostname.includes('-dev')) {
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
     <span id="onboardBannerMsg" style="flex:1;min-width:180px;"></span>
     <a href="subscribe.html" id="onboardCtaPrimary" style="display:none;padding:6px 14px;background:#d97706;color:#fff;text-decoration:none;border-radius:6px;font-weight:600;font-size:12px;white-space:nowrap;"></a>
-    <a href="login.html" id="onboardCtaLogin" style="display:none;padding:6px 14px;background:#fff;color:#d97706;border:1px solid #d97706;text-decoration:none;border-radius:6px;font-weight:600;font-size:12px;white-space:nowrap;">ログイン</a>
   </div>
 </div>
 <main style="padding:14px;">
@@ -189,67 +189,24 @@ import { calcTotalPay, calcDailySales, isApproxSales, calcMonthlySales, findTier
 import { METRIC_CATALOG, METRIC_GROUPS, resolveMetrics } from './js/home-metrics.js';
 import { isHoliday } from './js/jp-holidays.js';
 import { calcTimeBreakdown, formatMin, isSummaryOnly, calcPeriodBreakdown, calcZoneBreakdown, getShiftZones, PERIOD_LABELS, dowOf, DOW_LABELS } from './js/chart-helpers.js';
-import { processInvite } from './js/invite-crypto.js';
 import { renderLegalFooter } from './js/legal-footer.js';
 import { getSubscription, requiresOnboarding, isCanceledOrUnpaid, formatStatus } from './js/subscription-state.js';
 import { isBillingFrozen } from './js/access-control.js';
-import { isEmailAuth, waitForAuth, getUserId } from './js/firebase-auth.js';
-import { auth } from './js/firebase-init.js';
-import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+import { requireLogin, getUserId } from './js/firebase-auth.js';
 import { getPlannedVehicle, pruneOrphanVehicles, countMonthlyShifts, isRosterDayOff } from './js/planned-shifts.js';
-import { checkInviteAndWarn, fetchCompanyExists, loadInviteSlug, loadReferrer, shouldRedirectInviteToSignup, buildSignupRedirectUrl } from './js/invite-url.js';
-import { shouldShowFirstRunCard, shouldMarkHasDrive, isExistingLocalRealUser } from './js/first-run.js';
+import { checkInviteAndWarn, fetchCompanyExists, loadInviteSlug, loadReferrer, buildSignupRedirectUrl } from './js/invite-url.js';
+import { shouldShowFirstRunCard, shouldMarkHasDrive } from './js/first-run.js';
 import './js/help-video.js';
 import { showLoadError } from './js/load-error-banner.js';
 
-// 暗号化招待リンク処理は GitHub 版専用のためスキップ（Firebase 版）
-const inviteProcessed = false;
-
-// URL パラメータによる自動設定（管理者配布リンク対応）
+// 招待URLから来た場合は、未ログインなら登録画面を開く。通常起動はログイン画面。
 const urlParams = new URLSearchParams(location.search);
-const paramUser = urlParams.get('user');
-
-// 招待URL `?company=<slug>` を捕捉・検証（完全招待制・decisions 6）。
-// 不正 slug は localStorage に保存せず、画面上部に警告 banner を表示。
 checkInviteAndWarn(urlParams, localStorage, fetchCompanyExists);
-
-// 招待リンク（?company=<slug>）で「今まさに」来た新規の見込み客だけを、ホームでなく
-// 登録ページ（login.html の新規登録タブ）へ直行させる。
-// 判定は「いま開いた URL に ?company= があるか」で行う（urlParams）。保存済み slug の有無で
-// 判定してはいけない: 過去に一度でも招待リンクを踏んだ既存ユーザーが、通常起動のたびに
-// 登録ページへ飛ばされ自分のデータに辿り着けなくなる回帰の原因になる。
-// さらに、この端末に既存データ（cabis_has_drive）がある既存ユーザーは、招待リンク再訪でも
-// データから引き剥がさない（保護）。
-// 既にメール登録済みのユーザーもホーム維持（認証確定を待ってから判定）。
-// 遷移先の slug/ref は checkInviteAndWarn が同期捕捉した localStorage から引き継ぐ。
-(async function redirectInviteToSignup() {
-  try {
-    const hasCompanyParam = urlParams.has('company');
-    if (!hasCompanyParam) return;
-    const slug = loadInviteSlug(localStorage);
-    if (!slug) return;
-    // 印(cabis_has_drive)だけでなく taxi_user_id が実ユーザーかも見る。サンプル閲覧で印が
-    // 誤保存された端末（招待リンク再訪で user_sample に着地する不具合）を自己修復するため。
-    const isExistingLocalUser = isExistingLocalRealUser(localStorage);
-    await waitForAuth();
-    if (!shouldRedirectInviteToSignup(hasCompanyParam, isEmailAuth(), isExistingLocalUser)) return;
-    location.replace(buildSignupRedirectUrl(slug, loadReferrer(localStorage)));
-  } catch (e) {
-    console.warn('invite redirect skipped:', e);
-  }
-})();
-
-let autoConfigured = false;
-if (paramUser) {
-  const norm = paramUser.toLowerCase().replace(/[^a-z0-9_]/g, '').replace(/^[0-9_]+/, '');
-  if (/^[a-z][a-z0-9_]*$/.test(norm)) {
-    localStorage.setItem('taxi_user_id', norm);
-    autoConfigured = true;
-  }
-}
-if (autoConfigured) {
-  history.replaceState(null, '', location.pathname + location.hash);
-}
+const storedInvite = loadInviteSlug(localStorage);
+const inviteSlug = urlParams.get('company') === storedInvite ? storedInvite : null;
+const signupUrl = inviteSlug ? buildSignupRedirectUrl(inviteSlug, loadReferrer(localStorage)) : undefined;
+if (!(await requireLogin(signupUrl))) throw new Error('Login required');
+document.body.style.visibility = 'visible';
 
 document.getElementById('navHost').innerHTML = renderBottomNav('home');
 renderLegalFooter();
@@ -302,20 +259,15 @@ async function initOnboardBanner() {
     const banner = document.getElementById('onboardBanner');
     const msg = document.getElementById('onboardBannerMsg');
     const ctaPrimary = document.getElementById('onboardCtaPrimary');
-    const ctaLogin = document.getElementById('onboardCtaLogin');
     if (!banner) return;
 
     if (!sub || sub.status === 'pending') {
-      // 未申込 → 申込導線。匿名なら復帰用のログイン導線も出す
+      // 未申込 → 申込導線
       msg.textContent = (sub && sub.status === 'pending')
         ? 'お申し込み手続きが途中です。続きから進められます。'
         : 'キャビスの全機能は初月無料でお試しいただけます。';
       ctaPrimary.textContent = '初月無料で申し込む →';
       ctaPrimary.style.display = '';
-      // ログイン導線は SDK の auth.currentUser で判定（モジュールの isEmailAuth() は
-      // 永続セッション復元より後に同期されることがあり、ログイン済みでも一瞬「ログイン」
-      // ボタンを出してしまうため）。
-      if (!(auth.currentUser && !auth.currentUser.isAnonymous)) ctaLogin.style.display = '';
       banner.style.display = '';
     } else if (isCanceledOrUnpaid(sub)) {
       // 退会・未払い → いつでも自己再開できる（Stripeで再申込）
@@ -330,16 +282,6 @@ async function initOnboardBanner() {
   }
 }
 initOnboardBanner();
-
-// 認証復元の遅延対策(自己修復): 復元が遅れて最初は匿名→後からメール認証が確定すると、
-// 案内バナーに「ログイン」ボタンが残ってしまう(ログイン済みなのに再ログインを促す)。
-// ログイン確定時にそのボタンを畳む。タイミングに依存しない。
-onAuthStateChanged(auth, (user) => {
-  if (user && !user.isAnonymous) {
-    const ctaLogin = document.getElementById('onboardCtaLogin');
-    if (ctaLogin) ctaLogin.style.display = 'none';
-  }
-});
 
 let viewPeriod = currentBillingPeriod();
 let config = null;
