@@ -29,11 +29,32 @@ function valueBelow(boxes, label, { minDy, maxDy, maxDx }, pickValue) {
   return cands.length ? cands[0].v : null;
 }
 
-// テキストから日付 YYYY/MM/DD を ISO YYYY-MM-DD に。
-function pickDate(text) {
-  const m = String(text).match(/(\d{4})\/(\d{1,2})\/(\d{1,2})/);
+function toValidIsoDate(year, month, day) {
+  const iso = `${year}-${String(month).padStart(2, "0")}-${day.padStart(2, "0")}`;
+  const date = new Date(`${iso}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === iso ? iso : null;
+}
+
+// 処理日付は年の補完に使う。
+function pickProcessingDate(text) {
+  const m = String(text).normalize("NFKC").match(/(\d{4})\s*\/\s*(\d{1,2})\s*\/\s*(\d{1,2})/);
+  return m ? toValidIsoDate(m[1], Number(m[2]), m[3]) : null;
+}
+
+// 出庫日時の月日を読む。区切りが消えた「12/1507:09」は時刻を2桁の時として分ける。
+function pickDepartureDate(text, processingDate) {
+  const m = String(text).normalize("NFKC").trim()
+    .match(/^(?:(\d{4})\s*\/\s*)?(\d{1,2})\s*\/\s*(\d{1,2})(?:(?:\s+\d{1,2}|\d{2})\s*:\s*\d{2})?$/);
   if (!m) return null;
-  return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  const [, printedYear, monthText, day] = m;
+  const month = Number(monthText);
+  if (printedYear) return toValidIsoDate(printedYear, month, day);
+  if (!processingDate) return null;
+
+  const [processingYear, processingMonth] = processingDate.split("-").map(Number);
+  // 12月に出庫し1月に処理された日報は、出庫日が前年になる。
+  const year = processingMonth === 1 && month === 12 ? processingYear - 1 : processingYear;
+  return toValidIsoDate(String(year).padStart(4, "0"), month, day);
 }
 
 // テキストから時刻 HH:MM を抽出（"5/1007:07" のような結合でも末尾の時刻を取る）。
@@ -56,13 +77,15 @@ export function parseHeaderBoxes(boxes) {
   const find = (pred) => boxes.find((b) => pred(String(b.text)));
 
   const dateLabel = find((t) => t.includes("処理") && t.includes("日付"));
-  if (dateLabel) {
-    result.date = valueBelow(boxes, dateLabel, { minDy: 10, maxDy: 160, maxDx: 250 }, pickDate);
-  }
+  const processingDate = dateLabel
+    ? valueBelow(boxes, dateLabel, { minDy: 10, maxDy: 160, maxDx: 250 }, pickProcessingDate)
+    : null;
 
   const departLabel = find((t) => t.includes("出庫"));
   if (departLabel) {
-    result.departTime = valueBelow(boxes, departLabel, { minDy: 10, maxDy: 160, maxDx: 300 }, pickTime);
+    const bounds = { minDy: 10, maxDy: 160, maxDx: 300 };
+    result.date = valueBelow(boxes, departLabel, bounds, (text) => pickDepartureDate(text, processingDate));
+    result.departTime = valueBelow(boxes, departLabel, bounds, pickTime);
   }
 
   const returnLabel = find((t) => t.includes("入庫"));

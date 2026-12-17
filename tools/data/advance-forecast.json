@@ -1,20 +1,20 @@
 {
   "schema_version": 4,
-  "generatedAt": "2026-12-16T11:54:00+09:00",
+  "generatedAt": "2026-12-18T07:22:00+09:00",
   "note": "15分あたりの列移動回数(相対指標)。計測の都合で実際より少なめに出る。出庫台数=列移動回数×横台数(rowWidth)。",
-  "trainedRows": 18990,
+  "trainedRows": 19164,
   "flightApplied": true,
   "learnedLag": {
     "stall1": {
       "lag": 0,
       "corr": 0.027,
-      "n": 3862,
+      "n": 3903,
       "applied": false
     },
     "stall2": {
       "lag": 0,
       "corr": 0.05,
-      "n": 4398,
+      "n": 4435,
       "applied": false
     },
     "stall3": {
@@ -25,8 +25,8 @@
     },
     "stall4": {
       "lag": 0,
-      "corr": 0.067,
-      "n": 3838,
+      "corr": 0.068,
+      "n": 3872,
       "applied": false
     }
   },
@@ -37,22 +37,22 @@
     "stall4": 8
   },
   "current": {
-    "time": "11:54",
+    "time": "07:22",
     "stalls": {
       "stall1": {
-        "actual": 1,
+        "actual": 0,
         "departure": 0,
-        "forecast": 0.3
+        "forecast": 0
       },
       "stall2": {
         "actual": 0,
         "departure": 0,
-        "forecast": 0.6
+        "forecast": 0
       },
       "stall3": {
         "actual": 0,
         "departure": 0,
-        "forecast": 0.4
+        "forecast": 0
       },
       "stall4": {
         "actual": 0,
@@ -77,9 +77,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4249,
+        "sampleRows": 4305,
         "rainRate": 0.134,
-        "nightRate": 0.177,
+        "nightRate": 0.174,
         "imageQcLowRate": 1
       }
     },
@@ -98,9 +98,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4172,
+        "sampleRows": 4228,
         "rainRate": 0.154,
-        "nightRate": 0.179,
+        "nightRate": 0.177,
         "imageQcLowRate": 1
       }
     },
@@ -119,9 +119,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4188,
+        "sampleRows": 4243,
         "rainRate": 0.148,
-        "nightRate": 0.18,
+        "nightRate": 0.178,
         "imageQcLowRate": 1
       }
     },
@@ -140,9 +140,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4166,
+        "sampleRows": 4221,
         "rainRate": 0.163,
-        "nightRate": 0.179,
+        "nightRate": 0.176,
         "imageQcLowRate": 1
       }
     },
@@ -161,9 +161,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4191,
+        "sampleRows": 4247,
         "rainRate": 0.14,
-        "nightRate": 0.179,
+        "nightRate": 0.177,
         "imageQcLowRate": 1
       }
     },
@@ -182,9 +182,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4176,
+        "sampleRows": 4230,
         "rainRate": 0.147,
-        "nightRate": 0.179,
+        "nightRate": 0.176,
         "imageQcLowRate": 1
       }
     },
@@ -203,9 +203,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4191,
+        "sampleRows": 4247,
         "rainRate": 0.14,
-        "nightRate": 0.181,
+        "nightRate": 0.178,
         "imageQcLowRate": 1
       }
     },
@@ -224,9 +224,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4159,
+        "sampleRows": 4214,
         "rainRate": 0.137,
-        "nightRate": 0.175,
+        "nightRate": 0.173,
         "imageQcLowRate": 1
       }
     },
@@ -235,7 +235,7 @@
       "stalls": {
         "stall1": 0,
         "stall2": 0,
-        "stall3": 1,
+        "stall3": 0,
         "stall4": 0
       },
       "quality": {
@@ -245,9 +245,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4186,
+        "sampleRows": 4241,
         "rainRate": 0.125,
-        "nightRate": 0.18,
+        "nightRate": 0.177,
         "imageQcLowRate": 1
       }
     },
@@ -256,7 +256,7 @@
       "stalls": {
         "stall1": 0,
         "stall2": 0,
-        "stall3": 1,
+        "stall3": 0,
         "stall4": 0
       },
       "quality": {
@@ -266,9 +266,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4190,
+        "sampleRows": 4245,
         "rainRate": 0.163,
-        "nightRate": 0.179,
+        "nightRate": 0.177,
         "imageQcLowRate": 1
       }
     },
@@ -287,9 +287,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4175,
+        "sampleRows": 4231,
         "rainRate": 0.163,
-        "nightRate": 0.177,
+        "nightRate": 0.174,
         "imageQcLowRate": 1
       }
     },
@@ -308,9 +308,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4193,
+        "sampleRows": 4247,
         "rainRate": 0.16,
-        "nightRate": 0.181,
+        "nightRate": 0.178,
         "imageQcLowRate": 1
       }
     },
@@ -329,9 +329,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4192,
+        "sampleRows": 4248,
         "rainRate": 0.171,
-        "nightRate": 0.178,
+        "nightRate": 0.176,
         "imageQcLowRate": 1
       }
     },
@@ -350,9 +350,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4183,
+        "sampleRows": 4238,
         "rainRate": 0.151,
-        "nightRate": 0.181,
+        "nightRate": 0.179,
         "imageQcLowRate": 1
       }
     },
@@ -371,9 +371,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4191,
+        "sampleRows": 4246,
         "rainRate": 0.178,
-        "nightRate": 0.179,
+        "nightRate": 0.177,
         "imageQcLowRate": 1
       }
     },
@@ -392,9 +392,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4195,
+        "sampleRows": 4251,
         "rainRate": 0.16,
-        "nightRate": 0.181,
+        "nightRate": 0.178,
         "imageQcLowRate": 1
       }
     },
@@ -413,9 +413,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4167,
+        "sampleRows": 4221,
         "rainRate": 0.155,
-        "nightRate": 0.16,
+        "nightRate": 0.157,
         "imageQcLowRate": 0.934
       }
     },
@@ -434,9 +434,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4162,
+        "sampleRows": 4217,
         "rainRate": 0.193,
-        "nightRate": 0.049,
+        "nightRate": 0.048,
         "imageQcLowRate": 0.51
       }
     },
@@ -454,9 +454,9 @@
         "reasons": [
           "early"
         ],
-        "sampleRows": 4157,
+        "sampleRows": 4212,
         "rainRate": 0.178,
-        "nightRate": 0.013,
+        "nightRate": 0.012,
         "imageQcLowRate": 0.175
       }
     },
@@ -474,7 +474,7 @@
         "reasons": [
           "early"
         ],
-        "sampleRows": 4143,
+        "sampleRows": 4198,
         "rainRate": 0.195,
         "nightRate": 0.007,
         "imageQcLowRate": 0.034
@@ -494,7 +494,7 @@
         "reasons": [
           "early"
         ],
-        "sampleRows": 4170,
+        "sampleRows": 4225,
         "rainRate": 0.192,
         "nightRate": 0.007,
         "imageQcLowRate": 0.011
@@ -506,7 +506,7 @@
         "stall1": 0,
         "stall2": 0,
         "stall3": 0,
-        "stall4": 1
+        "stall4": 0
       },
       "quality": {
         "confidence": "reference",
@@ -514,7 +514,7 @@
         "reasons": [
           "early"
         ],
-        "sampleRows": 4150,
+        "sampleRows": 4205,
         "rainRate": 0.162,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
@@ -532,7 +532,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4149,
+        "sampleRows": 4204,
         "rainRate": 0.144,
         "nightRate": 0.007,
         "imageQcLowRate": 0.008
@@ -544,13 +544,13 @@
         "stall1": 0,
         "stall2": 0,
         "stall3": 0,
-        "stall4": 0
+        "stall4": 1
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4169,
+        "sampleRows": 4224,
         "rainRate": 0.154,
         "nightRate": 0.007,
         "imageQcLowRate": 0.011
@@ -562,13 +562,13 @@
         "stall1": 0,
         "stall2": 0,
         "stall3": 0,
-        "stall4": 1
+        "stall4": 0
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4144,
+        "sampleRows": 4199,
         "rainRate": 0.154,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
@@ -580,13 +580,13 @@
         "stall1": 0,
         "stall2": 0,
         "stall3": 0,
-        "stall4": 1
+        "stall4": 0
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4138,
+        "sampleRows": 4193,
         "rainRate": 0.096,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
@@ -598,13 +598,13 @@
         "stall1": 0,
         "stall2": 0,
         "stall3": 0,
-        "stall4": 0
+        "stall4": 1
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4152,
+        "sampleRows": 4207,
         "rainRate": 0.094,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
@@ -622,7 +622,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4148,
+        "sampleRows": 4203,
         "rainRate": 0.115,
         "nightRate": 0.007,
         "imageQcLowRate": 0.008
@@ -640,332 +640,8 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4158,
+        "sampleRows": 4214,
         "rainRate": 0.109,
-        "nightRate": 0.007,
-        "imageQcLowRate": 0.012
-      }
-    },
-    {
-      "time": "07:15",
-      "stalls": {
-        "stall1": 0,
-        "stall2": 0,
-        "stall3": 0,
-        "stall4": 0
-      },
-      "quality": {
-        "confidence": "normal",
-        "condition": "day",
-        "reasons": [],
-        "sampleRows": 4170,
-        "rainRate": 0.16,
-        "nightRate": 0.007,
-        "imageQcLowRate": 0.012
-      }
-    },
-    {
-      "time": "07:30",
-      "stalls": {
-        "stall1": 0,
-        "stall2": 0,
-        "stall3": 0,
-        "stall4": 0
-      },
-      "quality": {
-        "confidence": "normal",
-        "condition": "day",
-        "reasons": [],
-        "sampleRows": 4174,
-        "rainRate": 0.173,
-        "nightRate": 0.007,
-        "imageQcLowRate": 0.012
-      }
-    },
-    {
-      "time": "07:45",
-      "stalls": {
-        "stall1": 0,
-        "stall2": 0,
-        "stall3": 0,
-        "stall4": 0
-      },
-      "quality": {
-        "confidence": "normal",
-        "condition": "day",
-        "reasons": [],
-        "sampleRows": 4166,
-        "rainRate": 0.171,
-        "nightRate": 0.007,
-        "imageQcLowRate": 0.012
-      }
-    },
-    {
-      "time": "08:00",
-      "stalls": {
-        "stall1": 0,
-        "stall2": 0,
-        "stall3": 0,
-        "stall4": 0
-      },
-      "quality": {
-        "confidence": "normal",
-        "condition": "day",
-        "reasons": [],
-        "sampleRows": 4159,
-        "rainRate": 0.179,
-        "nightRate": 0.007,
-        "imageQcLowRate": 0.008
-      }
-    },
-    {
-      "time": "08:15",
-      "stalls": {
-        "stall1": 0,
-        "stall2": 0,
-        "stall3": 1,
-        "stall4": 0
-      },
-      "quality": {
-        "confidence": "normal",
-        "condition": "day",
-        "reasons": [],
-        "sampleRows": 4153,
-        "rainRate": 0.142,
-        "nightRate": 0.007,
-        "imageQcLowRate": 0.012
-      }
-    },
-    {
-      "time": "08:30",
-      "stalls": {
-        "stall1": 0,
-        "stall2": 0,
-        "stall3": 0,
-        "stall4": 0
-      },
-      "quality": {
-        "confidence": "normal",
-        "condition": "day",
-        "reasons": [],
-        "sampleRows": 4173,
-        "rainRate": 0.139,
-        "nightRate": 0.007,
-        "imageQcLowRate": 0.012
-      }
-    },
-    {
-      "time": "08:45",
-      "stalls": {
-        "stall1": 0,
-        "stall2": 0,
-        "stall3": 1,
-        "stall4": 0
-      },
-      "quality": {
-        "confidence": "normal",
-        "condition": "day",
-        "reasons": [],
-        "sampleRows": 4179,
-        "rainRate": 0.147,
-        "nightRate": 0.007,
-        "imageQcLowRate": 0.012
-      }
-    },
-    {
-      "time": "09:00",
-      "stalls": {
-        "stall1": 0,
-        "stall2": 0,
-        "stall3": 0,
-        "stall4": 0
-      },
-      "quality": {
-        "confidence": "normal",
-        "condition": "day",
-        "reasons": [],
-        "sampleRows": 4205,
-        "rainRate": 0.144,
-        "nightRate": 0.007,
-        "imageQcLowRate": 0.011
-      }
-    },
-    {
-      "time": "09:15",
-      "stalls": {
-        "stall1": 0,
-        "stall2": 0,
-        "stall3": 1,
-        "stall4": 0
-      },
-      "quality": {
-        "confidence": "normal",
-        "condition": "day",
-        "reasons": [],
-        "sampleRows": 4184,
-        "rainRate": 0.086,
-        "nightRate": 0.007,
-        "imageQcLowRate": 0.012
-      }
-    },
-    {
-      "time": "09:30",
-      "stalls": {
-        "stall1": 0,
-        "stall2": 0,
-        "stall3": 0,
-        "stall4": 0
-      },
-      "quality": {
-        "confidence": "normal",
-        "condition": "day",
-        "reasons": [],
-        "sampleRows": 4197,
-        "rainRate": 0.09,
-        "nightRate": 0.007,
-        "imageQcLowRate": 0.011
-      }
-    },
-    {
-      "time": "09:45",
-      "stalls": {
-        "stall1": 0,
-        "stall2": 0,
-        "stall3": 0,
-        "stall4": 0
-      },
-      "quality": {
-        "confidence": "normal",
-        "condition": "day",
-        "reasons": [],
-        "sampleRows": 4177,
-        "rainRate": 0.088,
-        "nightRate": 0.007,
-        "imageQcLowRate": 0.012
-      }
-    },
-    {
-      "time": "10:00",
-      "stalls": {
-        "stall1": 0,
-        "stall2": 0,
-        "stall3": 1,
-        "stall4": 0
-      },
-      "quality": {
-        "confidence": "normal",
-        "condition": "day",
-        "reasons": [],
-        "sampleRows": 4191,
-        "rainRate": 0.092,
-        "nightRate": 0.007,
-        "imageQcLowRate": 0.012
-      }
-    },
-    {
-      "time": "10:15",
-      "stalls": {
-        "stall1": 0,
-        "stall2": 1,
-        "stall3": 0,
-        "stall4": 0
-      },
-      "quality": {
-        "confidence": "normal",
-        "condition": "day",
-        "reasons": [],
-        "sampleRows": 4205,
-        "rainRate": 0.091,
-        "nightRate": 0.006,
-        "imageQcLowRate": 0.011
-      }
-    },
-    {
-      "time": "10:30",
-      "stalls": {
-        "stall1": 0,
-        "stall2": 0,
-        "stall3": 1,
-        "stall4": 0
-      },
-      "quality": {
-        "confidence": "normal",
-        "condition": "day",
-        "reasons": [],
-        "sampleRows": 4194,
-        "rainRate": 0.073,
-        "nightRate": 0.007,
-        "imageQcLowRate": 0.008
-      }
-    },
-    {
-      "time": "10:45",
-      "stalls": {
-        "stall1": 0,
-        "stall2": 0,
-        "stall3": 0,
-        "stall4": 0
-      },
-      "quality": {
-        "confidence": "normal",
-        "condition": "day",
-        "reasons": [],
-        "sampleRows": 4189,
-        "rainRate": 0.073,
-        "nightRate": 0.007,
-        "imageQcLowRate": 0.012
-      }
-    },
-    {
-      "time": "11:00",
-      "stalls": {
-        "stall1": 0,
-        "stall2": 0,
-        "stall3": 1,
-        "stall4": 0
-      },
-      "quality": {
-        "confidence": "normal",
-        "condition": "day",
-        "reasons": [],
-        "sampleRows": 4193,
-        "rainRate": 0.079,
-        "nightRate": 0.007,
-        "imageQcLowRate": 0.011
-      }
-    },
-    {
-      "time": "11:15",
-      "stalls": {
-        "stall1": 1,
-        "stall2": 0,
-        "stall3": 1,
-        "stall4": 0
-      },
-      "quality": {
-        "confidence": "normal",
-        "condition": "day",
-        "reasons": [],
-        "sampleRows": 4213,
-        "rainRate": 0.097,
-        "nightRate": 0.007,
-        "imageQcLowRate": 0.011
-      }
-    },
-    {
-      "time": "11:30",
-      "stalls": {
-        "stall1": 0,
-        "stall2": 0,
-        "stall3": 0,
-        "stall4": 0
-      },
-      "quality": {
-        "confidence": "normal",
-        "condition": "day",
-        "reasons": [],
-        "sampleRows": 4191,
-        "rainRate": 0.096,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
       }
@@ -987,9 +663,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4249,
+        "sampleRows": 4305,
         "rainRate": 0.134,
-        "nightRate": 0.177,
+        "nightRate": 0.174,
         "imageQcLowRate": 1
       }
     },
@@ -1008,9 +684,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4172,
+        "sampleRows": 4228,
         "rainRate": 0.154,
-        "nightRate": 0.179,
+        "nightRate": 0.177,
         "imageQcLowRate": 1
       }
     },
@@ -1029,9 +705,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4188,
+        "sampleRows": 4243,
         "rainRate": 0.148,
-        "nightRate": 0.18,
+        "nightRate": 0.178,
         "imageQcLowRate": 1
       }
     },
@@ -1050,9 +726,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4166,
+        "sampleRows": 4221,
         "rainRate": 0.163,
-        "nightRate": 0.179,
+        "nightRate": 0.176,
         "imageQcLowRate": 1
       }
     },
@@ -1071,9 +747,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4191,
+        "sampleRows": 4247,
         "rainRate": 0.14,
-        "nightRate": 0.179,
+        "nightRate": 0.177,
         "imageQcLowRate": 1
       }
     },
@@ -1092,9 +768,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4176,
+        "sampleRows": 4230,
         "rainRate": 0.147,
-        "nightRate": 0.179,
+        "nightRate": 0.176,
         "imageQcLowRate": 1
       }
     },
@@ -1113,9 +789,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4191,
+        "sampleRows": 4247,
         "rainRate": 0.14,
-        "nightRate": 0.181,
+        "nightRate": 0.178,
         "imageQcLowRate": 1
       }
     },
@@ -1134,9 +810,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4159,
+        "sampleRows": 4214,
         "rainRate": 0.137,
-        "nightRate": 0.175,
+        "nightRate": 0.173,
         "imageQcLowRate": 1
       }
     },
@@ -1155,9 +831,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4186,
+        "sampleRows": 4241,
         "rainRate": 0.125,
-        "nightRate": 0.18,
+        "nightRate": 0.177,
         "imageQcLowRate": 1
       }
     },
@@ -1176,9 +852,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4190,
+        "sampleRows": 4245,
         "rainRate": 0.163,
-        "nightRate": 0.179,
+        "nightRate": 0.177,
         "imageQcLowRate": 1
       }
     },
@@ -1197,9 +873,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4175,
+        "sampleRows": 4231,
         "rainRate": 0.163,
-        "nightRate": 0.177,
+        "nightRate": 0.174,
         "imageQcLowRate": 1
       }
     },
@@ -1218,9 +894,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4193,
+        "sampleRows": 4247,
         "rainRate": 0.16,
-        "nightRate": 0.181,
+        "nightRate": 0.178,
         "imageQcLowRate": 1
       }
     },
@@ -1239,9 +915,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4192,
+        "sampleRows": 4248,
         "rainRate": 0.171,
-        "nightRate": 0.178,
+        "nightRate": 0.176,
         "imageQcLowRate": 1
       }
     },
@@ -1260,9 +936,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4183,
+        "sampleRows": 4238,
         "rainRate": 0.151,
-        "nightRate": 0.181,
+        "nightRate": 0.179,
         "imageQcLowRate": 1
       }
     },
@@ -1281,9 +957,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4191,
+        "sampleRows": 4246,
         "rainRate": 0.178,
-        "nightRate": 0.179,
+        "nightRate": 0.177,
         "imageQcLowRate": 1
       }
     },
@@ -1302,9 +978,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4195,
+        "sampleRows": 4251,
         "rainRate": 0.16,
-        "nightRate": 0.181,
+        "nightRate": 0.178,
         "imageQcLowRate": 1
       }
     },
@@ -1323,9 +999,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4167,
+        "sampleRows": 4221,
         "rainRate": 0.155,
-        "nightRate": 0.16,
+        "nightRate": 0.157,
         "imageQcLowRate": 0.934
       }
     },
@@ -1344,9 +1020,9 @@
           "early",
           "image_qc"
         ],
-        "sampleRows": 4162,
+        "sampleRows": 4217,
         "rainRate": 0.193,
-        "nightRate": 0.049,
+        "nightRate": 0.048,
         "imageQcLowRate": 0.51
       }
     },
@@ -1364,9 +1040,9 @@
         "reasons": [
           "early"
         ],
-        "sampleRows": 4157,
+        "sampleRows": 4212,
         "rainRate": 0.178,
-        "nightRate": 0.013,
+        "nightRate": 0.012,
         "imageQcLowRate": 0.175
       }
     },
@@ -1384,7 +1060,7 @@
         "reasons": [
           "early"
         ],
-        "sampleRows": 4143,
+        "sampleRows": 4198,
         "rainRate": 0.195,
         "nightRate": 0.007,
         "imageQcLowRate": 0.034
@@ -1404,7 +1080,7 @@
         "reasons": [
           "early"
         ],
-        "sampleRows": 4170,
+        "sampleRows": 4225,
         "rainRate": 0.192,
         "nightRate": 0.007,
         "imageQcLowRate": 0.011
@@ -1424,7 +1100,7 @@
         "reasons": [
           "early"
         ],
-        "sampleRows": 4150,
+        "sampleRows": 4205,
         "rainRate": 0.162,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
@@ -1442,7 +1118,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4149,
+        "sampleRows": 4204,
         "rainRate": 0.144,
         "nightRate": 0.007,
         "imageQcLowRate": 0.008
@@ -1460,7 +1136,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4169,
+        "sampleRows": 4224,
         "rainRate": 0.154,
         "nightRate": 0.007,
         "imageQcLowRate": 0.011
@@ -1478,7 +1154,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4144,
+        "sampleRows": 4199,
         "rainRate": 0.154,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
@@ -1496,7 +1172,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4138,
+        "sampleRows": 4193,
         "rainRate": 0.096,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
@@ -1514,7 +1190,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4152,
+        "sampleRows": 4207,
         "rainRate": 0.094,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
@@ -1532,7 +1208,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4148,
+        "sampleRows": 4203,
         "rainRate": 0.115,
         "nightRate": 0.007,
         "imageQcLowRate": 0.008
@@ -1550,7 +1226,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4158,
+        "sampleRows": 4214,
         "rainRate": 0.109,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
@@ -1568,7 +1244,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4170,
+        "sampleRows": 4211,
         "rainRate": 0.16,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
@@ -1586,7 +1262,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4174,
+        "sampleRows": 4202,
         "rainRate": 0.173,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
@@ -1598,13 +1274,13 @@
         "stall1": 0,
         "stall2": 0,
         "stall3": 0,
-        "stall4": 0
+        "stall4": 0.1
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4166,
+        "sampleRows": 4194,
         "rainRate": 0.171,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
@@ -1615,14 +1291,14 @@
       "stalls": {
         "stall1": 0,
         "stall2": 0,
-        "stall3": 0.3,
+        "stall3": 0.6,
         "stall4": 0
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4159,
+        "sampleRows": 4186,
         "rainRate": 0.179,
         "nightRate": 0.007,
         "imageQcLowRate": 0.008
@@ -1633,14 +1309,14 @@
       "stalls": {
         "stall1": 0,
         "stall2": 0,
-        "stall3": 0.1,
+        "stall3": 0.2,
         "stall4": 0
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4153,
+        "sampleRows": 4181,
         "rainRate": 0.142,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
@@ -1651,14 +1327,14 @@
       "stalls": {
         "stall1": 0.1,
         "stall2": 0,
-        "stall3": 0.6,
+        "stall3": 0.4,
         "stall4": 0
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4173,
+        "sampleRows": 4200,
         "rainRate": 0.139,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
@@ -1676,7 +1352,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4179,
+        "sampleRows": 4207,
         "rainRate": 0.147,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
@@ -1686,7 +1362,7 @@
       "time": "09:00",
       "stalls": {
         "stall1": 0.1,
-        "stall2": 0.1,
+        "stall2": 0.2,
         "stall3": 0.2,
         "stall4": 0
       },
@@ -1694,7 +1370,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4205,
+        "sampleRows": 4233,
         "rainRate": 0.144,
         "nightRate": 0.007,
         "imageQcLowRate": 0.011
@@ -1704,7 +1380,7 @@
       "time": "09:15",
       "stalls": {
         "stall1": 0.1,
-        "stall2": 0.2,
+        "stall2": 0.1,
         "stall3": 0.3,
         "stall4": 0
       },
@@ -1712,7 +1388,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4184,
+        "sampleRows": 4212,
         "rainRate": 0.086,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
@@ -1721,8 +1397,8 @@
     {
       "time": "09:30",
       "stalls": {
-        "stall1": 0,
-        "stall2": 0.3,
+        "stall1": 0.1,
+        "stall2": 0.1,
         "stall3": 0.6,
         "stall4": 0
       },
@@ -1730,7 +1406,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4197,
+        "sampleRows": 4224,
         "rainRate": 0.09,
         "nightRate": 0.007,
         "imageQcLowRate": 0.011
@@ -1740,7 +1416,7 @@
       "time": "09:45",
       "stalls": {
         "stall1": 0,
-        "stall2": 0.1,
+        "stall2": 0.2,
         "stall3": 0.1,
         "stall4": 0.2
       },
@@ -1748,7 +1424,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4177,
+        "sampleRows": 4205,
         "rainRate": 0.088,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
@@ -1759,14 +1435,14 @@
       "stalls": {
         "stall1": 0.1,
         "stall2": 0,
-        "stall3": 0.3,
+        "stall3": 0.2,
         "stall4": 0
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4191,
+        "sampleRows": 4218,
         "rainRate": 0.092,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
@@ -1777,14 +1453,14 @@
       "stalls": {
         "stall1": 0.2,
         "stall2": 0.2,
-        "stall3": 1.1,
+        "stall3": 1.2,
         "stall4": 0.1
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4205,
+        "sampleRows": 4233,
         "rainRate": 0.091,
         "nightRate": 0.006,
         "imageQcLowRate": 0.011
@@ -1802,7 +1478,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4194,
+        "sampleRows": 4222,
         "rainRate": 0.073,
         "nightRate": 0.007,
         "imageQcLowRate": 0.008
@@ -1820,7 +1496,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4189,
+        "sampleRows": 4217,
         "rainRate": 0.073,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
@@ -1829,8 +1505,8 @@
     {
       "time": "11:00",
       "stalls": {
-        "stall1": 0.4,
-        "stall2": 0.3,
+        "stall1": 0.5,
+        "stall2": 0.2,
         "stall3": 0.4,
         "stall4": 0.1
       },
@@ -1838,7 +1514,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4193,
+        "sampleRows": 4220,
         "rainRate": 0.079,
         "nightRate": 0.007,
         "imageQcLowRate": 0.011
@@ -1848,7 +1524,7 @@
       "time": "11:15",
       "stalls": {
         "stall1": 0.2,
-        "stall2": 0.2,
+        "stall2": 0.3,
         "stall3": 0.2,
         "stall4": 0
       },
@@ -1856,7 +1532,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4213,
+        "sampleRows": 4241,
         "rainRate": 0.097,
         "nightRate": 0.007,
         "imageQcLowRate": 0.011
@@ -1867,14 +1543,14 @@
       "stalls": {
         "stall1": 0.1,
         "stall2": 0.3,
-        "stall3": 0.5,
+        "stall3": 0.6,
         "stall4": 0.1
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4191,
+        "sampleRows": 4219,
         "rainRate": 0.096,
         "nightRate": 0.007,
         "imageQcLowRate": 0.012
@@ -1885,14 +1561,14 @@
       "stalls": {
         "stall1": 0.5,
         "stall2": 0.4,
-        "stall3": 0.5,
+        "stall3": 0.2,
         "stall4": 0
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4168,
+        "sampleRows": 4205,
         "rainRate": 0.102,
         "nightRate": 0.006,
         "imageQcLowRate": 0.008
@@ -1901,16 +1577,16 @@
     {
       "time": "12:00",
       "stalls": {
-        "stall1": 0.2,
-        "stall2": 0.3,
-        "stall3": 0.5,
+        "stall1": 0.4,
+        "stall2": 0.2,
+        "stall3": 0.3,
         "stall4": 0.2
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4134,
+        "sampleRows": 4190,
         "rainRate": 0.107,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -1919,16 +1595,16 @@
     {
       "time": "12:15",
       "stalls": {
-        "stall1": 0.3,
-        "stall2": 0.7,
-        "stall3": 0.6,
+        "stall1": 0.6,
+        "stall2": 0.3,
+        "stall3": 1.2,
         "stall4": 0.1
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4156,
+        "sampleRows": 4211,
         "rainRate": 0.089,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -1937,16 +1613,16 @@
     {
       "time": "12:30",
       "stalls": {
-        "stall1": 0.4,
+        "stall1": 0.2,
         "stall2": 0.7,
-        "stall3": 0.4,
+        "stall3": 0.3,
         "stall4": 0.3
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4168,
+        "sampleRows": 4223,
         "rainRate": 0.09,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -1955,16 +1631,16 @@
     {
       "time": "12:45",
       "stalls": {
-        "stall1": 0.9,
-        "stall2": 0.5,
-        "stall3": 0.4,
-        "stall4": 0.2
+        "stall1": 0.7,
+        "stall2": 1.1,
+        "stall3": 0.5,
+        "stall4": 0.3
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4163,
+        "sampleRows": 4218,
         "rainRate": 0.099,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -1973,16 +1649,16 @@
     {
       "time": "13:00",
       "stalls": {
-        "stall1": 0.6,
+        "stall1": 0.3,
         "stall2": 0.4,
-        "stall3": 0.3,
+        "stall3": 0.5,
         "stall4": 0.3
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4150,
+        "sampleRows": 4206,
         "rainRate": 0.087,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -1993,14 +1669,14 @@
       "stalls": {
         "stall1": 0.5,
         "stall2": 0.6,
-        "stall3": 0.6,
+        "stall3": 1.6,
         "stall4": 0
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4172,
+        "sampleRows": 4227,
         "rainRate": 0.1,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -2009,16 +1685,16 @@
     {
       "time": "13:30",
       "stalls": {
-        "stall1": 0.3,
-        "stall2": 1.9,
-        "stall3": 0.4,
+        "stall1": 1.2,
+        "stall2": 0.6,
+        "stall3": 0.3,
         "stall4": 0.1
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4164,
+        "sampleRows": 4219,
         "rainRate": 0.086,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -2027,16 +1703,16 @@
     {
       "time": "13:45",
       "stalls": {
-        "stall1": 0.4,
-        "stall2": 1.6,
-        "stall3": 0.6,
-        "stall4": 0.2
+        "stall1": 0.5,
+        "stall2": 1.7,
+        "stall3": 0.4,
+        "stall4": 0.3
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4162,
+        "sampleRows": 4218,
         "rainRate": 0.088,
         "nightRate": 0,
         "imageQcLowRate": 0.008
@@ -2054,7 +1730,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4149,
+        "sampleRows": 4204,
         "rainRate": 0.093,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -2065,14 +1741,14 @@
       "stalls": {
         "stall1": 0.2,
         "stall2": 0.4,
-        "stall3": 1.1,
+        "stall3": 1.4,
         "stall4": 0.2
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4159,
+        "sampleRows": 4214,
         "rainRate": 0.102,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -2081,16 +1757,16 @@
     {
       "time": "14:30",
       "stalls": {
-        "stall1": 0.3,
-        "stall2": 0.7,
-        "stall3": 0.5,
+        "stall1": 0.2,
+        "stall2": 0.4,
+        "stall3": 0.6,
         "stall4": 0.3
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4168,
+        "sampleRows": 4224,
         "rainRate": 0.081,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -2099,8 +1775,8 @@
     {
       "time": "14:45",
       "stalls": {
-        "stall1": 0.9,
-        "stall2": 1.4,
+        "stall1": 1.3,
+        "stall2": 0.8,
         "stall3": 0.5,
         "stall4": 0.4
       },
@@ -2108,7 +1784,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4170,
+        "sampleRows": 4224,
         "rainRate": 0.104,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -2117,16 +1793,16 @@
     {
       "time": "15:00",
       "stalls": {
-        "stall1": 0.4,
-        "stall2": 0.8,
-        "stall3": 1,
+        "stall1": 0.6,
+        "stall2": 0.7,
+        "stall3": 0.8,
         "stall4": 0.7
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4164,
+        "sampleRows": 4220,
         "rainRate": 0.102,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -2135,16 +1811,16 @@
     {
       "time": "15:15",
       "stalls": {
-        "stall1": 0.4,
+        "stall1": 0.9,
         "stall2": 0.4,
-        "stall3": 1.9,
+        "stall3": 1.5,
         "stall4": 0.7
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4184,
+        "sampleRows": 4239,
         "rainRate": 0.085,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -2156,13 +1832,13 @@
         "stall1": 0.2,
         "stall2": 0.6,
         "stall3": 1.1,
-        "stall4": 0.3
+        "stall4": 0.5
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4162,
+        "sampleRows": 4217,
         "rainRate": 0.088,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -2171,16 +1847,16 @@
     {
       "time": "15:45",
       "stalls": {
-        "stall1": 1,
-        "stall2": 0.6,
-        "stall3": 0.8,
-        "stall4": 0.5
+        "stall1": 0.4,
+        "stall2": 1.8,
+        "stall3": 0.7,
+        "stall4": 0.3
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4186,
+        "sampleRows": 4242,
         "rainRate": 0.113,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -2190,15 +1866,15 @@
       "time": "16:00",
       "stalls": {
         "stall1": 1.3,
-        "stall2": 0.8,
-        "stall3": 1.2,
-        "stall4": 0.4
+        "stall2": 0.5,
+        "stall3": 0.6,
+        "stall4": 0.3
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4167,
+        "sampleRows": 4222,
         "rainRate": 0.103,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -2208,7 +1884,7 @@
       "time": "16:15",
       "stalls": {
         "stall1": 0.3,
-        "stall2": 0.8,
+        "stall2": 0.9,
         "stall3": 0.5,
         "stall4": 1.2
       },
@@ -2216,7 +1892,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4156,
+        "sampleRows": 4211,
         "rainRate": 0.125,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -2227,14 +1903,14 @@
       "stalls": {
         "stall1": 0.7,
         "stall2": 0.3,
-        "stall3": 0.8,
+        "stall3": 1.1,
         "stall4": 0.3
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4163,
+        "sampleRows": 4218,
         "rainRate": 0.121,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -2252,7 +1928,7 @@
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4146,
+        "sampleRows": 4202,
         "rainRate": 0.126,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -2262,15 +1938,15 @@
       "time": "17:00",
       "stalls": {
         "stall1": 1,
-        "stall2": 0.1,
-        "stall3": 0.7,
+        "stall2": 0.4,
+        "stall3": 0.4,
         "stall4": 1.2
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4170,
+        "sampleRows": 4225,
         "rainRate": 0.112,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -2279,16 +1955,16 @@
     {
       "time": "17:15",
       "stalls": {
-        "stall1": 0.1,
-        "stall2": 0.4,
-        "stall3": 1.2,
-        "stall4": 0.6
+        "stall1": 0.2,
+        "stall2": 0.2,
+        "stall3": 1.6,
+        "stall4": 1
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4162,
+        "sampleRows": 4217,
         "rainRate": 0.146,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -2297,16 +1973,16 @@
     {
       "time": "17:30",
       "stalls": {
-        "stall1": 1.1,
+        "stall1": 1.2,
         "stall2": 0.1,
-        "stall3": 1.4,
+        "stall3": 1.2,
         "stall4": 1.6
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4155,
+        "sampleRows": 4210,
         "rainRate": 0.128,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -2317,14 +1993,14 @@
       "stalls": {
         "stall1": 1.1,
         "stall2": 0.6,
-        "stall3": 1.2,
-        "stall4": 2.4
+        "stall3": 0.8,
+        "stall4": 0.6
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4162,
+        "sampleRows": 4217,
         "rainRate": 0.14,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -2334,15 +2010,15 @@
       "time": "18:00",
       "stalls": {
         "stall1": 0.5,
-        "stall2": 0.2,
+        "stall2": 0.3,
         "stall3": 0.6,
-        "stall4": 1.4
+        "stall4": 1.6
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4181,
+        "sampleRows": 4237,
         "rainRate": 0.143,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -2352,15 +2028,15 @@
       "time": "18:15",
       "stalls": {
         "stall1": 1.7,
-        "stall2": 1.1,
+        "stall2": 0.8,
         "stall3": 1.8,
-        "stall4": 1.5
+        "stall4": 1.6
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4179,
+        "sampleRows": 4234,
         "rainRate": 0.139,
         "nightRate": 0,
         "imageQcLowRate": 0
@@ -2369,16 +2045,16 @@
     {
       "time": "18:30",
       "stalls": {
-        "stall1": 0.7,
-        "stall2": 0.5,
-        "stall3": 1.7,
-        "stall4": 0.8
+        "stall1": 0.2,
+        "stall2": 0.7,
+        "stall3": 1.1,
+        "stall4": 0.4
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4164,
+        "sampleRows": 4219,
         "rainRate": 0.14,
         "nightRate": 0,
         "imageQcLowRate": 0.015
@@ -2389,25 +2065,25 @@
       "stalls": {
         "stall1": 0.4,
         "stall2": 0.2,
-        "stall3": 1.6,
-        "stall4": 1.8
+        "stall3": 1.3,
+        "stall4": 0.7
       },
       "quality": {
         "confidence": "normal",
         "condition": "day",
         "reasons": [],
-        "sampleRows": 4157,
+        "sampleRows": 4213,
         "rainRate": 0.139,
-        "nightRate": 0.018,
+        "nightRate": 0.017,
         "imageQcLowRate": 0.179
       }
     },
     {
       "time": "19:00",
       "stalls": {
-        "stall1": 0.6,
-        "stall2": 0.2,
-        "stall3": 1.3,
+        "stall1": 0.5,
+        "stall2": 0.3,
+        "stall3": 1.7,
         "stall4": 1.2
       },
       "quality": {
@@ -2416,18 +2092,18 @@
         "reasons": [
           "image_qc"
         ],
-        "sampleRows": 4198,
+        "sampleRows": 4252,
         "rainRate": 0.138,
-        "nightRate": 0.122,
+        "nightRate": 0.12,
         "imageQcLowRate": 0.597
       }
     },
     {
       "time": "19:15",
       "stalls": {
-        "stall1": 0.4,
-        "stall2": 0.4,
-        "stall3": 0.8,
+        "stall1": 0.7,
+        "stall2": 0.2,
+        "stall3": 0.5,
         "stall4": 0.3
       },
       "quality": {
@@ -2436,9 +2112,9 @@
         "reasons": [
           "image_qc"
         ],
-        "sampleRows": 4196,
+        "sampleRows": 4252,
         "rainRate": 0.135,
-        "nightRate": 0.181,
+        "nightRate": 0.178,
         "imageQcLowRate": 0.992
       }
     },
@@ -2447,8 +2123,8 @@
       "stalls": {
         "stall1": 0.3,
         "stall2": 0.4,
-        "stall3": 1.1,
-        "stall4": 0.4
+        "stall3": 0.8,
+        "stall4": 0.6
       },
       "quality": {
         "confidence": "reference",
@@ -2456,18 +2132,18 @@
         "reasons": [
           "image_qc"
         ],
-        "sampleRows": 4152,
+        "sampleRows": 4207,
         "rainRate": 0.113,
-        "nightRate": 0.176,
+        "nightRate": 0.174,
         "imageQcLowRate": 1
       }
     },
     {
       "time": "19:45",
       "stalls": {
-        "stall1": 0.5,
-        "stall2": 0.3,
-        "stall3": 1,
+        "stall1": 0.3,
+        "stall2": 0.5,
+        "stall3": 1.4,
         "stall4": 0.3
       },
       "quality": {
@@ -2476,9 +2152,9 @@
         "reasons": [
           "image_qc"
         ],
-        "sampleRows": 4195,
+        "sampleRows": 4250,
         "rainRate": 0.129,
-        "nightRate": 0.179,
+        "nightRate": 0.177,
         "imageQcLowRate": 1
       }
     },
@@ -2486,48 +2162,8 @@
       "time": "20:00",
       "stalls": {
         "stall1": 0.4,
-        "stall2": 1.1,
-        "stall3": 0.9,
-        "stall4": 0.9
-      },
-      "quality": {
-        "confidence": "reference",
-        "condition": "day",
-        "reasons": [
-          "image_qc"
-        ],
-        "sampleRows": 4162,
-        "rainRate": 0.141,
-        "nightRate": 0.181,
-        "imageQcLowRate": 1
-      }
-    },
-    {
-      "time": "20:15",
-      "stalls": {
-        "stall1": 0.3,
-        "stall2": 1,
-        "stall3": 1.3,
-        "stall4": 1.1
-      },
-      "quality": {
-        "confidence": "reference",
-        "condition": "day",
-        "reasons": [
-          "image_qc"
-        ],
-        "sampleRows": 4169,
-        "rainRate": 0.115,
-        "nightRate": 0.181,
-        "imageQcLowRate": 1
-      }
-    },
-    {
-      "time": "20:30",
-      "stalls": {
-        "stall1": 0.2,
-        "stall2": 1.7,
-        "stall3": 0.8,
+        "stall2": 1.2,
+        "stall3": 1.5,
         "stall4": 0.4
       },
       "quality": {
@@ -2536,9 +2172,49 @@
         "reasons": [
           "image_qc"
         ],
-        "sampleRows": 4176,
+        "sampleRows": 4217,
+        "rainRate": 0.141,
+        "nightRate": 0.178,
+        "imageQcLowRate": 1
+      }
+    },
+    {
+      "time": "20:15",
+      "stalls": {
+        "stall1": 0.3,
+        "stall2": 1,
+        "stall3": 1.2,
+        "stall4": 1.2
+      },
+      "quality": {
+        "confidence": "reference",
+        "condition": "day",
+        "reasons": [
+          "image_qc"
+        ],
+        "sampleRows": 4224,
+        "rainRate": 0.115,
+        "nightRate": 0.178,
+        "imageQcLowRate": 1
+      }
+    },
+    {
+      "time": "20:30",
+      "stalls": {
+        "stall1": 0.2,
+        "stall2": 1.8,
+        "stall3": 0.8,
+        "stall4": 0.5
+      },
+      "quality": {
+        "confidence": "reference",
+        "condition": "day",
+        "reasons": [
+          "image_qc"
+        ],
+        "sampleRows": 4232,
         "rainRate": 0.13,
-        "nightRate": 0.179,
+        "nightRate": 0.176,
         "imageQcLowRate": 1
       }
     },
@@ -2547,8 +2223,8 @@
       "stalls": {
         "stall1": 0.7,
         "stall2": 0.5,
-        "stall3": 0.8,
-        "stall4": 0.8
+        "stall3": 0.7,
+        "stall4": 1.6
       },
       "quality": {
         "confidence": "reference",
@@ -2556,9 +2232,9 @@
         "reasons": [
           "image_qc"
         ],
-        "sampleRows": 4161,
+        "sampleRows": 4215,
         "rainRate": 0.131,
-        "nightRate": 0.177,
+        "nightRate": 0.175,
         "imageQcLowRate": 1
       }
     },
@@ -2567,8 +2243,8 @@
       "stalls": {
         "stall1": 0.3,
         "stall2": 1,
-        "stall3": 2.6,
-        "stall4": 0.9
+        "stall3": 3,
+        "stall4": 0.4
       },
       "quality": {
         "confidence": "reference",
@@ -2577,19 +2253,19 @@
           "night",
           "image_qc"
         ],
-        "sampleRows": 4129,
+        "sampleRows": 4185,
         "rainRate": 0.122,
-        "nightRate": 0.175,
+        "nightRate": 0.172,
         "imageQcLowRate": 1
       }
     },
     {
       "time": "21:15",
       "stalls": {
-        "stall1": 0.5,
-        "stall2": 0.3,
-        "stall3": 1.8,
-        "stall4": 0.9
+        "stall1": 0.3,
+        "stall2": 0.8,
+        "stall3": 1.3,
+        "stall4": 1.2
       },
       "quality": {
         "confidence": "reference",
@@ -2598,9 +2274,9 @@
           "night",
           "image_qc"
         ],
-        "sampleRows": 4173,
+        "sampleRows": 4226,
         "rainRate": 0.114,
-        "nightRate": 0.178,
+        "nightRate": 0.176,
         "imageQcLowRate": 1
       }
     },
@@ -2619,9 +2295,9 @@
           "night",
           "image_qc"
         ],
-        "sampleRows": 4170,
+        "sampleRows": 4225,
         "rainRate": 0.12,
-        "nightRate": 0.179,
+        "nightRate": 0.177,
         "imageQcLowRate": 1
       }
     },
@@ -2630,7 +2306,7 @@
       "stalls": {
         "stall1": 0.8,
         "stall2": 0.6,
-        "stall3": 2.2,
+        "stall3": 2.9,
         "stall4": 0.9
       },
       "quality": {
@@ -2640,18 +2316,18 @@
           "night",
           "image_qc"
         ],
-        "sampleRows": 4148,
+        "sampleRows": 4203,
         "rainRate": 0.118,
-        "nightRate": 0.176,
+        "nightRate": 0.173,
         "imageQcLowRate": 1
       }
     },
     {
       "time": "22:00",
       "stalls": {
-        "stall1": 1.3,
+        "stall1": 1.6,
         "stall2": 2.7,
-        "stall3": 0.9,
+        "stall3": 1.8,
         "stall4": 0.5
       },
       "quality": {
@@ -2661,9 +2337,9 @@
           "night",
           "image_qc"
         ],
-        "sampleRows": 4174,
+        "sampleRows": 4229,
         "rainRate": 0.13,
-        "nightRate": 0.181,
+        "nightRate": 0.179,
         "imageQcLowRate": 1
       }
     },
@@ -2672,8 +2348,8 @@
       "stalls": {
         "stall1": 1.2,
         "stall2": 0.7,
-        "stall3": 2.4,
-        "stall4": 1.4
+        "stall3": 2.1,
+        "stall4": 1
       },
       "quality": {
         "confidence": "reference",
@@ -2682,17 +2358,17 @@
           "night",
           "image_qc"
         ],
-        "sampleRows": 4173,
+        "sampleRows": 4228,
         "rainRate": 0.141,
-        "nightRate": 0.18,
+        "nightRate": 0.178,
         "imageQcLowRate": 1
       }
     },
     {
       "time": "22:30",
       "stalls": {
-        "stall1": 1,
-        "stall2": 1,
+        "stall1": 0.3,
+        "stall2": 1.9,
         "stall3": 2.6,
         "stall4": 1.8
       },
@@ -2703,9 +2379,9 @@
           "night",
           "image_qc"
         ],
-        "sampleRows": 4171,
+        "sampleRows": 4226,
         "rainRate": 0.153,
-        "nightRate": 0.181,
+        "nightRate": 0.179,
         "imageQcLowRate": 1
       }
     },
@@ -2713,71 +2389,8 @@
       "time": "22:45",
       "stalls": {
         "stall1": 1.1,
-        "stall2": 1.1,
-        "stall3": 1.7,
-        "stall4": 0.4
-      },
-      "quality": {
-        "confidence": "reference",
-        "condition": "night",
-        "reasons": [
-          "night",
-          "image_qc"
-        ],
-        "sampleRows": 4173,
-        "rainRate": 0.156,
-        "nightRate": 0.18,
-        "imageQcLowRate": 1
-      }
-    },
-    {
-      "time": "23:00",
-      "stalls": {
-        "stall1": 0.9,
-        "stall2": 0.7,
-        "stall3": 0.8,
-        "stall4": 1.8
-      },
-      "quality": {
-        "confidence": "reference",
-        "condition": "night",
-        "reasons": [
-          "night",
-          "image_qc"
-        ],
-        "sampleRows": 4162,
-        "rainRate": 0.132,
-        "nightRate": 0.181,
-        "imageQcLowRate": 1
-      }
-    },
-    {
-      "time": "23:15",
-      "stalls": {
-        "stall1": 1.3,
-        "stall2": 0.7,
-        "stall3": 3.9,
-        "stall4": 0.7
-      },
-      "quality": {
-        "confidence": "reference",
-        "condition": "night",
-        "reasons": [
-          "night",
-          "image_qc"
-        ],
-        "sampleRows": 4181,
-        "rainRate": 0.142,
-        "nightRate": 0.181,
-        "imageQcLowRate": 1
-      }
-    },
-    {
-      "time": "23:30",
-      "stalls": {
-        "stall1": 0.5,
-        "stall2": 0.8,
-        "stall3": 1,
+        "stall2": 1.2,
+        "stall3": 1.6,
         "stall4": 0.6
       },
       "quality": {
@@ -2787,9 +2400,72 @@
           "night",
           "image_qc"
         ],
-        "sampleRows": 4176,
+        "sampleRows": 4228,
+        "rainRate": 0.156,
+        "nightRate": 0.178,
+        "imageQcLowRate": 1
+      }
+    },
+    {
+      "time": "23:00",
+      "stalls": {
+        "stall1": 1,
+        "stall2": 0.7,
+        "stall3": 0.9,
+        "stall4": 1.8
+      },
+      "quality": {
+        "confidence": "reference",
+        "condition": "night",
+        "reasons": [
+          "night",
+          "image_qc"
+        ],
+        "sampleRows": 4217,
         "rainRate": 0.132,
-        "nightRate": 0.18,
+        "nightRate": 0.179,
+        "imageQcLowRate": 1
+      }
+    },
+    {
+      "time": "23:15",
+      "stalls": {
+        "stall1": 1.3,
+        "stall2": 0.7,
+        "stall3": 3.9,
+        "stall4": 0.5
+      },
+      "quality": {
+        "confidence": "reference",
+        "condition": "night",
+        "reasons": [
+          "night",
+          "image_qc"
+        ],
+        "sampleRows": 4235,
+        "rainRate": 0.142,
+        "nightRate": 0.178,
+        "imageQcLowRate": 1
+      }
+    },
+    {
+      "time": "23:30",
+      "stalls": {
+        "stall1": 0.5,
+        "stall2": 0.8,
+        "stall3": 0.7,
+        "stall4": 0.6
+      },
+      "quality": {
+        "confidence": "reference",
+        "condition": "night",
+        "reasons": [
+          "night",
+          "image_qc"
+        ],
+        "sampleRows": 4232,
+        "rainRate": 0.132,
+        "nightRate": 0.177,
         "imageQcLowRate": 1
       }
     },
@@ -2799,7 +2475,7 @@
         "stall1": 0.5,
         "stall2": 0.3,
         "stall3": 1.5,
-        "stall4": 1
+        "stall4": 0.6
       },
       "quality": {
         "confidence": "reference",
@@ -2808,9 +2484,9 @@
           "night",
           "image_qc"
         ],
-        "sampleRows": 4155,
+        "sampleRows": 4209,
         "rainRate": 0.145,
-        "nightRate": 0.178,
+        "nightRate": 0.176,
         "imageQcLowRate": 1
       }
     }

@@ -53,3 +53,42 @@ test("出庫日時が時刻のみ（日付なし）でも時刻を拾う", () =>
   ]);
   assert.equal(h.departTime, "07:07");
 });
+
+function withDates(processed, departed) {
+  const boxes = realBoxes.map((box) => {
+    if (box.text === "2026/05/10") return { ...box, text: processed };
+    if (box.text === "5/1007:07") return { ...box, text: departed };
+    return box;
+  });
+  return boxes;
+}
+
+test("処理が翌日でも日報には出庫日を入れる", () => {
+  const h = parseHeaderBoxes(withDates("2026/12/16", "12/1507:09"));
+  assert.equal(h.date, "2026-12-15");
+  assert.equal(h.departTime, "07:09");
+});
+
+test("年越しは出庫日を前年として扱う", () => {
+  const h = parseHeaderBoxes(withDates("2027/01/01", "12/31 07:09"));
+  assert.equal(h.date, "2026-12-31");
+});
+
+test("出庫日時に年がある場合は処理日付が読めなくても出庫日を使う", () => {
+  const h = parseHeaderBoxes(withDates("", "２０２６／１２／１５　０７：０９"));
+  assert.equal(h.date, "2026-12-15");
+});
+
+test("OCRで時刻と日付が別のボックスになっても、出庫日を拾う", () => {
+  assert.equal(parseHeaderBoxes(withDates("2026/12/06", "12/5")).date, "2026-12-05");
+});
+
+test("時刻と連結した1桁の日を正しく読む", () => {
+  assert.equal(parseHeaderBoxes(withDates("2026/12/06", "12/507:09")).date, "2026-12-05");
+});
+
+test("出庫日の月日や年が分からない場合は補わない", () => {
+  assert.equal(parseHeaderBoxes(withDates("2026/12/16", "07:09")).date, null);
+  assert.equal(parseHeaderBoxes(withDates("", "12/1507:09")).date, null);
+  assert.equal(parseHeaderBoxes(withDates("2026/02/28", "2/2907:09")).date, null);
+});
