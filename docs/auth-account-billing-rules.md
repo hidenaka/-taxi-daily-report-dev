@@ -11,32 +11,21 @@
 
 ## 0. いちばん大事な不変条件（破ると事故る）
 
-1. **認証判定は SDK の `auth.currentUser` を信じる。モジュール変数 `currentUser` は復元が遅れる。**
-   永続セッション(IndexedDB)の復元は表示後 ~300ms 遅れる。初回 `onAuthStateChanged(null)` を
-   「未ログイン」と誤認して `signInAnonymously` すると、復元中のメールセッションを匿名で上書きし、
-   重複ユーザーdoc・ログインループを生む。→ `initAuth` は必ず `await auth.authStateReady()` 後に
-   判定し、それでも null かつ登録IDが残るなら最大2sの猶予待ち（後述2-B）。
-   UI のログイン判定も `isEmailAuth()`（= `auth.currentUser && !auth.currentUser.isAnonymous`、
-   SDK直読み）を使う。`getCurrentUser()`/`isAuthenticated()` はモジュール変数なので遅延に注意。
+1. **ログイン判定は Firebase SDK の `auth.currentUser` を使う。**
+   `initAuth()` は `auth.authStateReady()` を待つ。登録済みIDの記録があり復元が遅い端末では最大2秒待つ。
+   永続セッションを復元できた登録アカウントで日報・設定を開く。未ログインと旧匿名セッションはログイン画面へ進む。
 
 2. **データは Firebase uid でなく `userId`（アプリ内ID）単位で保存する。**
    `drives/{userId}/daily/{date}`、`userConfigs/{userId}`、`timerStates/{userId}`、
-   `subscriptions/{userId}`。uid ではない。だから匿名セッションでも `taxi_user_id` が正しければ
-   そのユーザーのデータを読める（= admin強制切替の閲覧が成立する原理）。
+   `subscriptions/{userId}`。管理者が他のアカウントを閲覧するときは管理者の認証と `setViewAs()` を使用する。
 
-3. **Firestore ルールのアクセス判定は `users/{uid}.userId`（= `myUserId()`）を見る。**
-   `drives/userConfigs/timerStates/subscriptions` は `isOwnerByUserId(userId)`
-   （`myUserId() == userId`）か `isAdmin()` で許可。
-   → **どんな経路でも、データを読ませたいセッションには `users/{auth.uid}` doc が必要**。
-   匿名セッション(admin閲覧含む)でも `users/{uid}.userId` を書かないとルールに弾かれる。
-   （※2026-06-29に「登録IDを名乗る匿名は doc を書かない」ガードを入れたら、まさにこれで
-   admin閲覧の読取が壊れた。書かないのは誤り。書く。）
+3. **Firestore ルールのアクセス判定は `users/{uid}.userId`（`myUserId()`）を見る。**
+   `drives/userConfigs/timerStates/subscriptions` は `isOwnerByUserId(userId)` か `isAdmin()` で許可する。
+   アカウント作成時に `users/{auth.uid}` のドキュメントを作る。
 
-4. **`userId` の一意性は「本物(メール登録)アカウントは同一userIdで1件だけ」という弱い形でのみ成立。**
-   `createUserWithEmailAndPassword` がメール重複で失敗するため、`isAnonymous=false` の users doc は
-   userId ごとに最大1件。ただし**匿名doc は同じ userId を複数持ちうる**（admin強制切替の閲覧が
-   毎回1件作る）。→ userId で users を引くサーバー処理は、**匿名strayを無視して isAnonymous!==false を
-   優先**して解決すること（`findCompanyIdByUserId` 参照）。「件数==1でなければ null」は誤り。
+4. **登録アカウントの `userId` は Firebase Auth のメール識別子で一意になる。**
+   以前の匿名ドキュメントには同じ `userId` が残りうる。サーバー側でユーザーを検索するときは
+   `isAnonymous!==true` の登録アカウントを優先する（`findCompanyIdByUserId` 参照）。
 
 5. **`subscriptions` はクライアントから書けない（ルールで admin のみ）。必ず Worker 経由。**
    申込/無料付与/解約/webhook同期はすべて Worker(`cabis-billing`) がサービスアカウントで書く。
@@ -47,65 +36,29 @@
 
 | 定数 | 値 | 定義 | 意味 |
 |---|---|---|---|
-| `DEFAULT_ANONYMOUS_USER_ID` | `user_sample` | `js/firebase-auth.js` | **未ログイン/ゲストの既定userId**（サンプルデータ閲覧用の共有ゲスト） |
-| `SAMPLE_GUEST_USER_ID` | `user_sample` | `js/auth-state.js` | バッジが「サンプル」と表示する唯一のID（上と一致させる） |
-| `DEFAULT_USER_ID` | `user_self` | `js/userid.js` | `getMyUserId()` のフォールバック。**これは smell**（下記） |
-| `GRANDFATHERED_USERS` | `['user_self','mm']` | `js/subscription-state.js` | 課金免除の**実ユーザー**（旧来利用者） |
-
-> ⚠️ **smell（既知の課題・要整理）**: `user_self` が「課金免除の実アカウント」と
-> 「`getMyUserId()` の未設定フォールバック既定」の二役を持つ。実運用では `getMyUserId()` は
-> `initAuth` 後 `currentUser`/`localStorage` から `user_sample` を返すためフォールバックは
-> ほぼ発火せず、ゲストが免除化する事故は今は踏まれていない。が、**新規にゲスト既定を扱う
-> コードを書くときは必ず `user_sample` を使い、`user_self` をフォールバックに使わない**こと。
-> 将来 `getMyUserId()` のフォールバックを `user_sample` に統一するのが望ましい。
+| `SAMPLE_GUEST_USER_ID` | `user_sample` | `js/auth-state.js` | 旧サンプルデータのID |
+| `GRANDFATHERED_USERS` | `['user_self','mm']` | `js/subscription-state.js` | 課金免除の実ユーザー（旧来利用者） |
 
 ---
 
-## 2. `initAuth()` の状態マシン（`js/firebase-auth.js`）
+## 2. ログイン判定（`js/firebase-auth.js`）
 
-`await auth.authStateReady()` の後の `auth.currentUser` で分岐する。
+| 関数 | 動作 |
+|---|---|
+| `initAuth()` | 認証復元後、登録アカウントを返す。未ログインと旧匿名セッションは `null` |
+| `requireLogin()` | 未ログインならログイン画面へ遷移する。ホームから有効な形式の会社招待URLを開いた場合は登録タブへ進む |
+| `waitForAuth()` | 認証が必要な処理で登録アカウントを取得する。未ログインなら処理を中止する |
+| `getCurrentUser()` / `isAuthenticated()` / `isEmailAuth()` | SDK の現在の登録アカウントで判定する |
+| `getUserId()` / `getMyUserId()` | 登録アカウントのアプリ内IDを返す。管理者の閲覧中は対象IDを返す。未ログインでは `null` |
 
-```
-authStateReady 後の auth.currentUser:
-├─ user あり
-│  ├─ メール認証(email が @taxi.local) → currentUserId = email先頭。localStorage保存。終了
-│  ├─ 匿名 + localStorage に有効 userId → currentUserId = それ。users/{uid} を書く(ルール用)。終了
-│  └─ 匿名 + localStorage 無し → users/{uid}.userId or user_sample で確定。書く。終了
-└─ user null
-   ├─ localStorage が「登録済みっぽい」(user_sample以外) → 最大2s 猶予待ち(B)
-   │     遅延復元でメールユーザーが来たら上の「user あり」へ合流(クロバー阻止)
-   └─ 来なければ / もともとゲスト → signInAnonymously()
-         currentUserId = localStorage の userId(あれば=admin閲覧の対象) or user_sample
-         users/{uid} を書く(ルール用)。終了
-```
-
-**(A) なぜ匿名でも users doc を書くのか** → §0-3。ルールが `myUserId()` を要求するから。
-**(B) なぜ猶予待ちが要るのか** → `authStateReady` が稀に復元前 null を返す端末向けの二段防御。
-admin強制切替/通常ログアウトは復元が来ないので2s後に匿名へ進む（= 機能を殺さない）。
-
-### 関数の state source（重要）
-| 関数 | source | 用途 |
-|---|---|---|
-| `isEmailAuth()` | **SDK** `auth.currentUser` | ログイン判定はこれ（遅延に強い） |
-| `getUserId()` | module `currentUserId` ‖ localStorage | データキー用 userId |
-| `getCurrentUser()` / `isAuthenticated()` | module `currentUser` | 遅延あり。判定の主軸にしない |
-| `getMyUserId()` (storage) | `getUserId()` ‖ localStorage ‖ `user_self` | UI表示用。フォールバックは smell |
+セッション復元後に課金状態や日報のキャッシュを参照する。端末に記録されたIDは復元を待つ判断に使う。
 
 ---
 
-## 3. アカウント状態 → バッジ表示（`js/auth-state.js` `resolveAuthBadge`）
+## 3. アカウント状態 → バッジ表示（`js/auth-state.js`）
 
-判定は「匿名か否か」ではなく「**実 userId のデータを見ているか**」。
-（admin閲覧は匿名セッションだが実データを見ているので「サンプル」にしてはいけない。）
-
-| 入力 | kind | 文言 | ログインフォーム |
-|---|---|---|---|
-| `emailAuthed=true` | login | ログイン中 | 出さない（ログアウト表示） |
-| `emailAuthed=false` かつ `myId` が user_sample 以外 | viewing | `{myId} のデータを表示中` | 出さない |
-| `emailAuthed=false` かつ `myId`=user_sample/空 | sample | サンプルデータ（ログインしてください） | 出す |
-
-新たに「ログインしてください」系UIを足すときは、必ず `resolveAuthBadge` の kind で出し分ける。
-`isAnonymous` 単体で判定すると admin閲覧で誤表示する。
+設定画面では、`resolveAuthBadge()` がログイン中または管理者の閲覧中の状態を表示する。
+ログイン前のユーザーには共通のログイン画面を表示する。
 
 ---
 
@@ -205,9 +158,9 @@ admin強制切替(なりすまし閲覧)はこれを意図的に使った機能�
 ## 8. 変更時の必須チェックリスト
 
 - [ ] 認証判定を足すなら SDK `auth.currentUser`/`isEmailAuth()` を使ったか（module変数でないか）
-- [ ] 匿名でもデータを読ませるなら `users/{uid}.userId` が書かれる経路か（ルール §0-3）
+- [ ] 日報・設定のデータ表示前に登録アカウントを確認したか
 - [ ] userId で users を引くなら匿名stray対応(`isAnonymous!==true`優先)したか（§0-4）
-- [ ] ゲスト既定は `user_sample` を使ったか（`user_self` をフォールバックにしていないか）
+- [ ] 未ログイン時はログイン画面へ案内し、保存されたIDでデータを開かないか
 - [ ] サブスク分岐は §4 の真理値表と一致するか
 - [ ] `subscriptions` をクライアントから書こうとしていないか（Worker経由か）
 - [ ] デプロイ: クライアント=`dpush.sh`→`tagpush.sh vX.Y.Z`、Worker=`wrangler deploy(:prod)`、

@@ -6,6 +6,10 @@
 // OCR本体は Firebase Cloud Function（サーバー）で実行。画像はサーバー上で
 // メモリ処理のみ・非保存・非ログ。端末内OCRは廃止済み。
 import { auth } from "./firebase-init.js";
+import { requireLogin, getCurrentUser } from "./firebase-auth.js";
+
+if (!(await requireLogin())) throw new Error("Login required");
+document.body.style.visibility = "visible";
 
 // OCR関数のURL。auth と同じ Firebase プロジェクト（dev/prod）を自動で指す。
 const FUNCTION_URL =
@@ -115,8 +119,7 @@ input.addEventListener("change", async (e) => {
 
   try {
     statusEl.textContent = "ログインを確認中…";
-    await auth.authStateReady();
-    const user = auth.currentUser;
+    const user = getCurrentUser();
     if (!user) {
       statusEl.textContent = "ログインが必要です。ログインしてから写真を選んでください。";
       return;

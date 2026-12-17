@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cabis ｜ データ移行</title>
 <link rel="stylesheet" href="css/style.css">
+<style>body{visibility:hidden}</style>
 </head>
 <body>
 <script>
@@ -52,9 +53,12 @@ if (location.hostname.includes('-dev')) {
 </main>
 
 <script type="module">
-import { initAuth } from './js/firebase-auth.js';
+import { requireLogin } from './js/firebase-auth.js';
 import { db } from './js/firebase-init.js';
 import { doc, setDoc, writeBatch, getFirestore } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+if (!(await requireLogin())) throw new Error('Login required');
+document.body.style.visibility = 'visible';
 
 const REPO = localStorage.getItem('github_data_repo') || 'hidenaka/taxi-daily-report-data';
 const logEl = document.getElementById('log');
@@ -96,8 +100,6 @@ document.getElementById('saveToken').onclick = () => {
 
 updateTokenUI();
 
-// Initialize Firebase auth
-await initAuth();
 log('✓ Firebase認証完了');
 
 // GitHub API helper

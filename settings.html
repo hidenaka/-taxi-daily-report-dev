@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cabis ｜ 設定</title>
 <link rel="stylesheet" href="css/style.css">
+<style>body{visibility:hidden}</style>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -318,7 +319,6 @@ if (location.hostname.includes('-dev')) {
 <script type="module">
 import { renderBottomNav } from './js/app.js';
 import { showGpsPrivacyBanner } from './js/gps-privacy-banner.js';
-showGpsPrivacyBanner();
 import { getConfig, saveConfig, getDrivesForMonth, getMyUserId, setMyUserId, getUserRoleMap, getMyAggregateAnalysisFlag, setMyAggregateAnalysisFlag, getMyConsecutiveShiftsCount } from './js/storage.js';
 import { ACCESS_LEVELS, getAccessLevel, getNextThreshold } from './js/aggregate-access.js';
 import { buildReferralUrl } from './js/admin-companies.js';
@@ -327,7 +327,7 @@ import { renderQrSvg, downloadQrPng } from './js/qr-code.js';
 import { isValidUserId } from './js/userid.js';
 import { DEFAULT_CONFIG } from './js/default-config.js';
 import { calcTotalPay } from './js/payroll.js';
-import { isEmailAuth, logout, loginWithUserId, getCurrentUser, initAuth, waitForAuth, setViewAs, getViewAsUserId, clearViewAs } from './js/firebase-auth.js';
+import { isEmailAuth, logout, loginWithUserId, getCurrentUser, requireLogin, waitForAuth, setViewAs, getViewAsUserId, clearViewAs } from './js/firebase-auth.js';
 import { resolveAuthBadge } from './js/auth-state.js';
 import { renderLegalFooter } from './js/legal-footer.js';
 import './js/help-toggle.js';
@@ -338,6 +338,10 @@ import {
   isCanceledOrUnpaid,
   formatStatus,
 } from './js/subscription-state.js';
+
+if (!(await requireLogin())) throw new Error('Login required');
+document.body.style.visibility = 'visible';
+showGpsPrivacyBanner();
 
 document.getElementById('navHost').innerHTML = renderBottomNav('settings');
 renderLegalFooter();
@@ -732,7 +736,6 @@ document.getElementById('weatherDefaultBtn').onclick = () => {
 // 認証状態に応じてUIを切り替え
 async function initUI() {
   try {
-    await initAuth();
     // バッジ判定は純関数 resolveAuthBadge に集約（tests/auth-state.test.js で検証済み）。
     // view-as(管理者の閲覧)中は最優先で「{対象} を閲覧中（管理者）」を表示する。
     const badge = resolveAuthBadge({ emailAuthed: isEmailAuth(), myId: getMyUserId(), viewAs: getViewAsUserId() });

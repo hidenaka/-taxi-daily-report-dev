@@ -7,7 +7,7 @@ export const FEATURES = ['core', 'analysis', 'export'];
 // ============================================================
 // 課金の凍結（2026-10-24〜）
 // 課金で使える機能を分ける仕組みは、いまは凍結している。dev（開発用の公開先）と手元の確認用サーバーでは、
-// 課金の確かめをせず、誰でもすべての機能を使える（作業がログイン・課金の壁で止まらないように）。
+// 課金の確かめをせず、ログイン済みのユーザーはすべての機能を使える。
 // 本番（app.taxicabis.com）は、これまでどおり確かめる。凍結をやめるときは BILLING_FROZEN_HOSTS を空にする。
 // 下の canAccess / enforceAccess の中身はそのまま残してある。
 // ============================================================
@@ -143,11 +143,6 @@ function revealAfterCheck() {
   document.body.style.pointerEvents = 'auto';
 }
 
-// localStorage から userId を読む（Firebase SDK をロードせずに取得するため）。
-function readUserId() {
-  try { return localStorage.getItem('taxi_user_id'); } catch { return null; }
-}
-
 // バックグラウンド再検証で失効を検出した時、現ページ上部に告知バナーを出す。
 // 作業中の突然のリダイレクトを避け、次のページ遷移で確実に弾く（キャッシュは破棄済み）。
 function showRevalidationBanner(redirectUrl) {
@@ -189,17 +184,19 @@ export function buildRedirectUrl(baseUrl, reason) {
 // 各ページの先頭で呼ぶ。アクセス不可なら subscribe.html にリダイレクト。
 // 戻り値: アクセス可なら true、リダイレクトした場合は false (このあとの処理は止めるべき)
 //
-// セッションキャッシュがあれば Firebase に触れず即座に表示し（楽観表示）、
-// バックグラウンドで再検証する。ツール間の切り替えが高速になる。
+// ログイン確認後、課金のキャッシュが使える場合は表示してバックグラウンドで再検証する。
 export async function enforceAccess(feature, options = {}) {
-  // 課金の凍結中（dev・手元）は、確かめずにそのまま見せる（subscribe.html へ飛ばさない）
+  hideUntilCheck();
+  const { requireLogin, getUserId } = await import('./firebase-auth.js');
+  if (!(await requireLogin())) return false;
+
+  // 開発・ローカル環境では課金チェックを省略する。
   if (isBillingFrozen()) { revealAfterCheck(); return true; }
   const baseRedirectUrl = options.redirect || 'subscribe.html';
-  hideUntilCheck();
 
-  // --- セッションキャッシュ判定（ヒット時は Firebase をロードしない）---
+  // --- セッションキャッシュ判定 ---
   const cached = readSubCache();
-  if (isSubCacheFresh(cached, Date.now()) && cached.userId === readUserId()) {
+  if (isSubCacheFresh(cached, Date.now()) && cached.userId === getUserId()) {
     if (canAccess(feature, cached.sub)) {
       revealAfterCheck();
       revalidateInBackground(feature, baseRedirectUrl);

@@ -1,7 +1,6 @@
-// Firebase Auth - Anonymous + Email/Password authentication
+// Firebase Auth - ログインIDとパスワードによる認証
 import { auth, db } from './firebase-init.js';
 import {
-  signInAnonymously,
   onAuthStateChanged,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -13,10 +12,11 @@ import { buildNewUserDoc } from './user-doc.js';
 import { clearSubCache } from './sub-cache.js';
 import { clearDataCaches } from './drive-cache.js';
 import { loadInviteSlug, loadReferrer } from './invite-url.js';
+import { buildLoginRedirectUrl } from './login-routing.js';
+import { SAMPLE_GUEST_USER_ID } from './auth-state.js';
 
-let currentUser = null;
-let currentUserId = null;
-let authInitPromise = null;
+let loginRedirect = null;
+let userIdOverride = null;
 
 // ダミーメールドメイン
 const DUMMY_EMAIL_DOMAIN = 'taxi.local';
@@ -30,94 +30,47 @@ function getUserIdFromEmail(email) {
   return email.split('@')[0];
 }
 
-// Default anonymous user ID (no random generation)
-const DEFAULT_ANONYMOUS_USER_ID = 'user_sample';
 const USER_ID_RE = /^[a-z0-9][a-z0-9_]*$/;
 
-// Initialize auth
+// Firebase の永続セッション復元を待ってから、このページで使えるアカウントを確認する。
 export async function initAuth() {
-  if (authInitPromise) return authInitPromise;
-
-  authInitPromise = (async () => {
-    // 永続セッション(IndexedDB)の復元完了を待つ。これを待たずに onAuthStateChanged の初回
-    // null を「未ログイン」と誤認して signInAnonymously すると、復元中のメールセッションを
-    // 匿名で上書きしてしまう（重複ユーザーdoc・ログイン消失・ログイン画面ループの真因）。
-    // authStateReady 後の auth.currentUser が確定状態(復元済みユーザー or 本当に null)。
-    try { await auth.authStateReady(); } catch (_) { /* 古いSDKでも安全に無視 */ }
-    let user = auth.currentUser;
-
-    // authStateReady 後でも null かつ「登録済みっぽい userId」が残っている場合のみ、復元が
-    // 遅れている可能性があるので最大2sだけ onAuthStateChanged を猶予待ちする。
-    //  - メールセッションの遅延復元 → ここで拾えるので匿名で上書き(クロバー)しない。
-    //  - admin強制切替/通常ログアウト → 復元は来ないので猶予後に下の匿名サインインへ進む
-    //    （= パスワード無しで対象 userId のデータを閲覧する「なりすまし」機能を維持）。
-    if (!user) {
-      const stored = localStorage.getItem('taxi_user_id');
-      const looksRegistered = stored && USER_ID_RE.test(stored) && stored !== DEFAULT_ANONYMOUS_USER_ID;
-      if (looksRegistered) {
-        user = await new Promise((resolve) => {
-          const off = onAuthStateChanged(auth, (u) => { if (u) { clearTimeout(t); off(); resolve(u); } });
-          const t = setTimeout(() => { off(); resolve(auth.currentUser); }, 2000);
+  await auth.authStateReady();
+  let user = getCurrentUser();
+  if (!user && !auth.currentUser) {
+    const storedId = localStorage.getItem('taxi_user_id');
+    if (storedId && storedId !== SAMPLE_GUEST_USER_ID && USER_ID_RE.test(storedId)) {
+      // 一部の端末でセッション復元が遅れるため、以前のIDが残る場合だけ最大2秒待つ。
+      user = await new Promise((resolve) => {
+        const finish = () => {
+          clearTimeout(timeout);
+          unsubscribe();
+          resolve(getCurrentUser());
+        };
+        const timeout = setTimeout(finish, 2000);
+        const unsubscribe = onAuthStateChanged(auth, () => {
+          if (getCurrentUser()) finish();
         });
-      }
+      });
     }
+  }
+  if (user) localStorage.setItem('taxi_user_id', getUserIdFromEmail(user.email));
+  return user;
+}
 
-    if (user) {
-      currentUser = user;
-      // メール認証ユーザーの場合
-      const emailUserId = getUserIdFromEmail(user.email);
-      if (emailUserId) {
-        currentUserId = emailUserId;
-        localStorage.setItem('taxi_user_id', emailUserId);
-        return user;
-      }
-      // 匿名ユーザーの場合: localStorage の userId で確定。users/{uid} 同期は裏で。
-      const localUserId = localStorage.getItem('taxi_user_id');
-      if (localUserId && USER_ID_RE.test(localUserId)) {
-        currentUserId = localUserId;
-        // users/{uid}.userId は Firestore ルール isOwnerByUserId が drives/userConfigs 等の
-        // アクセス可否判定に参照する。admin強制切替の閲覧でも必ず書かないとルールが読取を
-        // 拒否するため、登録済み userId でも書く（isAnonymous:true で印付け）。重複(匿名docが
-        // 登録userIdを持つ)はサーバー側が anon!==false を優先して吸収する(findCompanyIdByUserId)。
-        setDoc(doc(db, 'users', user.uid), {
-          userId: localUserId, updatedAt: new Date().toISOString(), isAnonymous: true,
-        }, { merge: true }).catch((e) => console.warn('user doc sync (bg) failed:', e));
-        return user;
-      }
-      // localStorage に有効な userId 無し（端末初回相当）→ users/{uid} を読んで確定。
-      const userDoc = await getDoc(doc(db, 'users', user.uid));
-      const effectiveUserId = (userDoc.exists() ? userDoc.data().userId : null) || DEFAULT_ANONYMOUS_USER_ID;
-      currentUserId = effectiveUserId;
-      localStorage.setItem('taxi_user_id', effectiveUserId);
-      await setDoc(doc(db, 'users', user.uid), {
-        userId: effectiveUserId, updatedAt: new Date().toISOString(), isAnonymous: true,
-      }, { merge: true });
-      return user;
-    }
+function redirectToLogin(url) {
+  if (document.body) document.body.style.visibility = 'hidden';
+  location.replace(url);
+}
 
-    // ここに来る＝authStateReady後もnull、猶予待ちでも復元されなかった＝本当に未ログイン。
-    //  ・新規来訪 / ゲスト
-    //  ・admin強制切替(ログアウト後 taxi_user_id=対象 を残して reload) → 対象のなりすまし閲覧
-    //  ・通常ログアウト
-    // いずれも匿名(ゲスト)サインインを作成し、localStorage の userId でデータを表示する。
-    // 復元すべきメールセッションは上の if(user) 系で確定済みなので、ここでの匿名化で
-    // メールアカウントを上書きすることはない（クロバーは authStateReady+猶予待ちで遮断済み）。
-    const result = await signInAnonymously(auth);
-    currentUser = result.user;
-    const existingUserId = localStorage.getItem('taxi_user_id');
-    currentUserId = (existingUserId && USER_ID_RE.test(existingUserId))
-      ? existingUserId : DEFAULT_ANONYMOUS_USER_ID;
-    localStorage.setItem('taxi_user_id', currentUserId);
-    // users/{uid}.userId は Firestore ルールが drives/userConfigs 等のアクセス可否に参照するため、
-    // admin強制切替の閲覧(匿名+対象userId)でも必ず書く。重複(匿名docが登録userIdを持つ)が
-    // 生まれるが、それを前提に Worker findCompanyIdByUserId が anon!==false を優先して解決する。
-    await setDoc(doc(db, 'users', result.user.uid), {
-      userId: currentUserId, createdAt: new Date().toISOString(), isAnonymous: true,
-    }, { merge: true });
-    return result.user;
-  })();
-
-  return authInitPromise;
+// ログインが必要な画面の入り口で呼ぶ。招待リンクは登録画面を指定できる。
+export async function requireLogin(redirect = buildLoginRedirectUrl(location)) {
+  const user = await initAuth();
+  if (!user) {
+    redirectToLogin(redirect);
+    return null;
+  }
+  loginRedirect = buildLoginRedirectUrl(location);
+  return user;
 }
 
 // メール認証でログイン
@@ -125,8 +78,7 @@ export async function loginWithUserId(userId, password) {
   const email = getDummyEmail(userId);
   try {
     const result = await signInWithEmailAndPassword(auth, email, password);
-    currentUser = result.user;
-    currentUserId = userId;
+    clearViewAs();
     localStorage.setItem('taxi_user_id', userId);
     return { success: true, user: result.user };
   } catch (e) {
@@ -156,8 +108,7 @@ export async function createUserWithCredentials(userId, password) {
 }
 
 // セルフサービス新規登録: ユーザーが選んだログインID＋パスワードで新規アカウントを作成する。
-// 成功するとそのアカウントでログイン状態になる。匿名で使っていた場合、匿名セッションは
-// 破棄される（匿名データ＝user_sample 等の共有デモは引き継がない＝まっさらな専用アカウント）。
+// 成功すると新規アカウントでログイン状態になる。
 //
 // 完全招待制（decisions 6）: localStorage に有効な招待 slug (`taxi_pending_company`) が
 // 無い場合は signup を拒否する。UI 側 (login.html) でも事前にガードしているが、ここでも
@@ -185,8 +136,7 @@ export async function signUp(userId, password) {
     }
     return { success: false, error: msg };
   }
-  currentUser = result.user;
-  currentUserId = userId;
+  clearViewAs();
   localStorage.setItem('taxi_user_id', userId);
   clearSubCache();
   // user を返す。login.html の登録ハンドラが r.user.getIdToken() で招待登録の
@@ -198,10 +148,9 @@ export async function signUp(userId, password) {
 
 // ログアウト
 export async function logout() {
+  loginRedirect = null; // 明示ログアウト時の遷移は呼び出し元で行う
   await signOut(auth);
-  currentUser = null;
-  currentUserId = null;
-  authInitPromise = null;
+  userIdOverride = null;
   localStorage.removeItem('taxi_user_id');
   clearViewAs();
   clearSubCache();
@@ -242,19 +191,23 @@ export function clearViewAs() {
 // view-as は admin のなりすまし書込みを伴わない＝users doc は本人のまま。実アクセス可否は
 // ルールの isAdmin() が担保する。
 export function getUserId() {
-  return getViewAsUserId() || currentUserId || localStorage.getItem('taxi_user_id');
+  const user = getCurrentUser();
+  if (!user) return null;
+  return getViewAsUserId()
+    || (userIdOverride?.uid === user.uid ? userIdOverride.userId : getUserIdFromEmail(user.email));
 }
 
 // Set custom user ID
 export async function setUserId(newId) {
-  if (!currentUser) throw new Error('Not authenticated');
+  const user = getCurrentUser();
+  if (!user) throw new Error('Not authenticated');
   if (!USER_ID_RE.test(newId)) throw new Error('Invalid user ID format');
   
-  currentUserId = newId;
-  await setDoc(doc(db, 'users', currentUser.uid), {
+  await setDoc(doc(db, 'users', user.uid), {
     userId: newId,
     updatedAt: new Date().toISOString()
   }, { merge: true });
+  userIdOverride = { uid: user.uid, userId: newId };
   localStorage.setItem('taxi_user_id', newId);
   clearSubCache(); // アカウント切替: 前ユーザーのサブスク状態を破棄
   return true;
@@ -262,17 +215,18 @@ export async function setUserId(newId) {
 
 // Check if user is authenticated
 export function isAuthenticated() {
-  return !!currentUser;
+  return !!getCurrentUser();
 }
 
 // Get current user object
 export function getCurrentUser() {
-  return currentUser;
+  const user = auth.currentUser;
+  return user && !user.isAnonymous && getUserIdFromEmail(user.email) ? user : null;
 }
 
 // Check if email auth (not anonymous)
 export function isEmailAuth() {
-  return currentUser && !currentUser.isAnonymous;
+  return isAuthenticated();
 }
 
 // ============================================================
@@ -317,19 +271,25 @@ export async function enforceAccountActive(uid, _db = db, _auth = auth) {
   return true;
 }
 
-// 全画面共通の持続的 onAuthStateChanged フック（活動記録 + 失効チェック）
-// initAuth() の一回限りリスナーとは別に、常時監視する。
-onAuthStateChanged(auth, async (user) => {
-  if (user && !user.isAnonymous) {
-    // メール認証ユーザーのみ記録・チェック（匿名はスキップ）
-    await recordActivityThrottled(user.uid);
-    await enforceAccountActive(user.uid);
+// アカウントの活動記録・失効チェック。利用中に認証が失われたらログイン画面に戻す。
+onAuthStateChanged(auth, async () => {
+  const user = getCurrentUser();
+  if (!user) {
+    userIdOverride = null;
+    if (loginRedirect) {
+      const url = loginRedirect;
+      loginRedirect = null;
+      redirectToLogin(url);
+    }
+    return;
   }
+  await recordActivityThrottled(user.uid);
+  await enforceAccountActive(user.uid);
 });
 
-// Wait for auth to be ready
-// 復元待ち(authStateReady)と匿名フォールバックの判断は initAuth が一括で担う。
+// 認証が必要なデータ操作は、ログイン済みユーザーがいなければここで中止する。
 export async function waitForAuth() {
-  if (currentUser) return currentUser;
-  return initAuth();
+  const user = getCurrentUser() || await initAuth();
+  if (!user) throw new Error('Login required');
+  return user;
 }

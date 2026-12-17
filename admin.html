@@ -357,7 +357,7 @@ if (location.hostname.includes('-dev')) {
 </div>
 
 <script type="module">
-import { loginWithUserId, logout, getCurrentUser, initAuth } from './js/firebase-auth.js?v=2';
+import { loginWithUserId, logout, getCurrentUser, initAuth, setViewAs } from './js/firebase-auth.js?v=2';
 import { createUserWithCredentials } from './js/firebase-auth.js?v=2';
 import { getMyUserId } from './js/storage.js?v=2';
 import { adminBatchSaveDrives, listAnonymousUsers, countUserDrives, adminDeleteUserDoc, listAllUsersWithStats, getConfigForUser, adminSaveConfigForUser, listAllSubscriptions, adminGetSubscription, adminSaveSubscription, adminListCompanies, adminSaveCompany, adminListSetupRequests, adminImportSetupRequest, adminSetUserCompany } from './js/firebase-storage.js?v=2';
@@ -1115,10 +1115,9 @@ document.getElementById('adminSwitchAccountBtn').onclick = async () => {
   if (!confirm(`アカウントを「${currentId}」から「${trimmed}」に切り替えますか？\nページが再読み込みされます。`)) return;
   
   status.textContent = '切り替え中…';
-  await logout();
-  localStorage.setItem('taxi_user_id', trimmed);
-  status.textContent = `✓ 「${trimmed}」に切り替えました。再読み込みします…`;
-  setTimeout(() => location.reload(), 400);
+  setViewAs(trimmed);
+  status.textContent = `✓ 「${trimmed}」のデータを表示します…`;
+  location.href = 'index.html';
 };
 
 renderLegalFooter();
