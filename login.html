@@ -53,7 +53,7 @@
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
 }
-if (location.hostname.includes('-dev')) {
+if (location.hostname.includes('-dev') || location.pathname.includes('/-taxi-daily-report-dev/')) {
   document.addEventListener('DOMContentLoaded', () => {
     const badge = document.createElement('div');
     badge.textContent = '🚧 開発環境';
