@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>パスワード再設定 | Cabis</title>
+<style nonce="__NONCE__">
+* { box-sizing:border-box }
+body { margin:0; background:#f4f7fb; color:#182d42; font:16px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif }
+main { max-width:440px; margin:clamp(20px,8vh,70px) auto; padding:24px; }
+.brand { color:#075cb6; font-size:24px; font-weight:750; letter-spacing:-.04em }
+h1 { margin:24px 0 8px; font-size:23px; line-height:1.45 }
+p { margin:8px 0 22px; font-size:14px; color:#455a70 }
+label { display:block; margin-top:18px; font-size:14px; font-weight:600 }
+input, button, a { font:inherit; border-radius:8px; min-height:48px }
+input { width:100%; margin-top:6px; padding:10px; border:1px solid #9badbf; background:#fefefe }
+button, a { width:100%; border:0; background:#0666c4; color:#f9fbff; padding:12px; font-weight:600; cursor:pointer; text-align:center; text-decoration:none }
+button:disabled { opacity:.65 }
+a:not([hidden]) { display:block }
+#message { margin-top:16px; color:#aa3022 }
+:focus-visible { outline:3px solid #2183d9; outline-offset:3px }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">Cabis</div>
+  <h1 id="title">新しいパスワードを設定</h1>
+  <form id="reset" method="post" hidden>
+    <p>8〜128文字で入力してください。リンクは発行から24時間、1回限り有効です。</p>
+    <label>新しいパスワード<input id="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label>
+    <label>もう一度入力<input id="repeat" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label>
+    <p id="message" role="alert"></p>
+    <button id="submit" type="submit">パスワードを変更する</button>
+  </form>
+  <p id="status" role="status"></p>
+  <a id="login" href="__LOGIN__" hidden>Cabisにログイン</a>
+  <noscript>JavaScriptを有効にして、受け取ったリンクを開き直してください。</noscript>
+</main>
+<script nonce="__NONCE__">
+const form = document.getElementById('reset');
+const message = document.getElementById('message');
+const submit = document.getElementById('submit');
+const password = document.getElementById('password');
+const repeat = document.getElementById('repeat');
+let token = location.hash.slice(1);
+history.replaceState(null, '', location.pathname);
+function finish(title, text) {
+  token = '';
+  form.reset();
+  form.hidden = true;
+  document.getElementById('title').textContent = title;
+  document.getElementById('status').textContent = text;
+  document.getElementById('login').hidden = false;
+}
+if (/^[\w-]{43}\.[\w-]{43}$/.test(token)) {
+  form.hidden = false;
+} else {
+  finish('リンクをご確認ください', '受け取った再設定リンクを最初から開き直してください。');
+}
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (submit.disabled) return;
+  if (password.value !== repeat.value) {
+    message.textContent = 'パスワードが一致しません。もう一度入力してください。';
+    repeat.focus();
+    return;
+  }
+  submit.disabled = true;
+  submit.textContent = '変更中…';
+  message.textContent = '';
+  try {
+    const response = await fetch(location.pathname, {
+      method: 'POST', credentials: 'omit', redirect: 'error',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'complete', token, password: password.value }),
+    });
+    const data = await response.json();
+    if (response.ok && data.ok) {
+      finish('パスワードを変更しました', 'これまでのログインIDと新しいパスワードでログインしてください。');
+    } else if ([403, 404, 410, 503].includes(response.status)) {
+      finish('再設定できませんでした', data.error);
+    } else {
+      message.textContent = data.error || '時間をおいてもう一度お試しください。';
+    }
+  } catch {
+    message.textContent = '通信が途切れました。変更できたか、新しいパスワードでログインしてご確認ください。';
+  } finally {
+    submit.disabled = false;
+    submit.textContent = 'パスワードを変更する';
+  }
+});
+</script>
+</body>
+</html>

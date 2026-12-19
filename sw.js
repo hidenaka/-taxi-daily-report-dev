@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'taxi-daily-'; // このアプリ専用のキャッシュ接頭辞
-const CACHE_NAME = CACHE_PREFIX + 'v489';
+const CACHE_NAME = CACHE_PREFIX + 'v490';
 // アプリ本体（同一オリジン）。install 時に原子的にプリキャッシュする。
 const STATIC_FILES = [
   './',
@@ -111,6 +111,7 @@ const STATIC_FILES = [
   './js/default-config.js',
   './js/firebase-init.js',
   './js/firebase-auth.js',
+  './js/admin-password-reset.js',
   './js/login-routing.js',
   './js/auth-state.js',
   './js/firebase-storage.js',

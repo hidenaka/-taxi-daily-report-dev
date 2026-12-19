@@ -12,7 +12,27 @@ import { ocrReport } from "./src/pipeline.js";
 import { consumeQuota } from "./src/quota.js";
 import { getService, getHeaderService } from "./src/ocr-engine.js";
 
+import { getFirestore } from "firebase-admin/firestore";
+import { createResetService } from "./src/password-reset.js";
+import { handleReset } from "./src/reset-http.js";
+
 initializeApp();
+
+export const cabisPasswordReset = onRequest(
+  {
+    region: "us-central1",
+    memory: "512MiB",
+    concurrency: 10,
+    timeoutSeconds: 30,
+    maxInstances: 5,
+    invoker: "public",
+    cors: ["https://app.taxicabis.com", "https://hidenaka.github.io"],
+  },
+  async (req, res) => {
+    const service = createResetService({ auth: getAuth(), db: getFirestore() });
+    await handleReset(req, res, service, process.env.GCLOUD_PROJECT);
+  },
+);
 
 export const ocrReportFn = onRequest(
   // メモリ4GiB: 表OCRに加えヘッダーOCRで2つ目のPP-OCRサービスを使うため、

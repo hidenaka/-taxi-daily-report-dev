@@ -20,6 +20,17 @@
 .badge.inactive { background: #eee; color: #999; }
 .login-card { background: #fff3e0; border: 1px solid #ffcc80; border-radius: 8px; padding: 20px; margin-bottom: 10px; }
 .login-card h3 { margin: 0 0 12px; font-size: 16px; color: #e65100; }
+#passwordRecovery { font-size:14px; line-height:1.55; }
+#passwordRecovery input.input, #resetManual { margin-top:5px; min-height:44px; font-size:16px; }
+#resetIssue .check { display:flex; align-items:flex-start; gap:9px; padding:14px 0; }
+#resetVerified { flex:none; width:20px; height:20px; margin:1px 0 0; }
+#passwordRecovery button { min-height:44px; font-weight:600; }
+#passwordRecovery button:disabled { opacity:.65; }
+#resetStatus:not(:empty) { margin-top:12px; }
+#resetResult { border-top:1px solid var(--border); margin-top:12px; padding-top:12px; overflow-wrap:anywhere; }
+#resetResult .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+#resetResult button { flex:1 0 auto; }
+#clearLink { border:none; color:var(--primary); background:transparent; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -32,7 +43,7 @@ localStorage.removeItem('github_token');
 localStorage.removeItem('github_data_repo');
 
 // 開発環境バッジ
-if (location.hostname.includes('-dev')) {
+if (location.hostname.includes('-dev') || location.pathname.includes('-dev')) {
   document.addEventListener('DOMContentLoaded', () => {
     const badge = document.createElement('div');
     badge.textContent = '🚧 開発環境';
@@ -67,6 +78,28 @@ if (location.hostname.includes('-dev')) {
       <div style="font-size:12px;">管理者: <strong id="adminName">--</strong></div>
       <button class="btn" id="logoutBtn" style="font-size:12px;padding:6px 12px;background:var(--gray);color:#333;">ログアウト</button>
     </div>
+
+    <section class="admin-card" id="passwordRecovery">
+      <h3>パスワード再設定</h3>
+      <form id="resetIssue">
+        <label for="resetUser">ログインID</label>
+        <input class="input" id="resetUser" autocomplete="off" autocapitalize="none" autocorrect="off"
+               spellcheck="false" required maxlength="64" placeholder="本人のIDを入力">
+        <label class="check"><input type="checkbox" required id="resetVerified">
+          本人に直近の乗務日と概算営収を聞き、日報と照合しました</label>
+        <button id="issueLink" class="btn btn-block" type="submit">24時間有効のリンクを発行</button>
+      </form>
+      <div id="resetStatus" role="status"></div>
+      <div id="resetResult" hidden>
+        <strong id="resetInfo"></strong>
+        <div class="actions">
+          <button id="copyLink" class="btn" type="button">コピー</button>
+          <button id="shareLink" class="btn" type="button">共有</button>
+          <button id="clearLink" type="button">表示を閉じる</button>
+        </div>
+        <textarea id="resetManual" rows="4" aria-label="再設定リンク" readonly hidden></textarea>
+      </div>
+    </section>
 
     <section class="admin-card">
       <h3>👤 新規ユーザー作成</h3>
@@ -369,6 +402,11 @@ import { renderLegalFooter } from './js/legal-footer.js';
 import { SUBSCRIPTION_STATUSES, SUBSCRIPTION_STATUS_LABELS, GRANDFATHERED_USERS, isGrandfathered, buildGrandfatheredSubscription, adminBuildSubscriptionPayload, formatStatus } from './js/subscription-state.js';
 import { buildAssignActions, formatAssignConfirm, adminSubStatusBadge } from './js/admin-assign-company.js?v=2';
 import { sortUsersByCreatedAtDesc } from './js/admin-user-list.js';
+
+import { auth } from './js/firebase-init.js';
+import { setupPasswordReset } from './js/admin-password-reset.js';
+
+setupPasswordReset(auth);
 
 const loginSection = document.getElementById('loginSection');
 const adminContent = document.getElementById('adminContent');
