@@ -141,6 +141,7 @@ function revealAfterCheck() {
   // 単に '' にすると <head> の <style>body{visibility:hidden}</style> が依然オーバーライドしてしまう。
   document.body.style.visibility = 'visible';
   document.body.style.pointerEvents = 'auto';
+  document.getElementById('cabisStartup')?.remove();
 }
 
 // バックグラウンド再検証で失効を検出した時、現ページ上部に告知バナーを出す。
@@ -214,6 +215,12 @@ export async function enforceAccess(feature, options = {}) {
     sub = await getSubscription(); // 内部でキャッシュも更新される
   } catch (e) {
     console.error('enforceAccess: failed to load subscription', e);
+    // A failed connection is not evidence of an expired subscription.
+    const panel = document.getElementById('cabisStartup');
+    if (panel && (navigator.onLine === false || ['unavailable', 'deadline-exceeded'].includes(e?.code))) {
+      panel.dispatchEvent(new Event('startup-error'));
+      return false;
+    }
     // 取得失敗時は安全側に倒してリダイレクト(body は隠したまま)
     location.replace(baseRedirectUrl);
     return false;

@@ -10,6 +10,7 @@ import { requireLogin, getCurrentUser } from "./firebase-auth.js";
 
 if (!(await requireLogin())) throw new Error("Login required");
 document.body.style.visibility = "visible";
+document.getElementById('cabisStartup')?.remove();
 
 // OCR関数のURL。auth と同じ Firebase プロジェクト（dev/prod）を自動で指す。
 const FUNCTION_URL =

@@ -5,6 +5,7 @@
 <!-- 拡大禁止(maximum-scale=1)は外す: 文字が小さいときに指で拡大できるようにするため -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cabis（キャビス）｜ タクシー乗務員のための業務支援アプリ</title>
+<script async src="./js/startup.js"></script>
 <!-- コールドスタート高速化: Firebase SDK/バックエンドへの接続とダウンロードを HTML パース時点から先行させる。
      従来はローカル JS を firebase-init.js まで5階層たどった後に初めて gstatic CDN の巨大な
      firestore.js を取りに行くウォーターフォールになっており、ホーム初回表示が待たされていた。 -->
@@ -94,6 +95,10 @@ details.fold > .fold-body { padding: 2px 0 8px; }
 </style>
 </head>
 <body>
+<div id="cabisStartup" role="status" style="visibility:visible;pointer-events:auto;padding:24px;text-align:center">
+  <span>読み込み中…</span>
+  <button type="button" style="min-height:44px;padding:0 18px" onclick="location.reload()">再読み込み</button>
+</div>
 <script>
   if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
@@ -162,7 +167,10 @@ if (location.hostname.includes('-dev')) {
       </div>
     </a>
   </section>
-  <section class="card" id="summaryCard">読み込み中…</section>
+  <section class="card" id="summaryCard">
+    <div id="homeLoading" role="status">日報を読み込んでいます…</div>
+    <button type="button" class="btn" id="homeLoadRetry" style="display:none;margin-top:12px;min-height:44px">再読み込み</button>
+  </section>
   <div id="myMetricsCard" class="card" style="display:none;"></div>
   <div id="metricsPicker" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50;">
     <div style="background:#fff;max-width:520px;margin:5vh auto;max-height:88vh;overflow:auto;border-radius:12px;padding:16px;">
@@ -207,6 +215,7 @@ const inviteSlug = urlParams.get('company') === storedInvite ? storedInvite : nu
 const signupUrl = inviteSlug ? buildSignupRedirectUrl(inviteSlug, loadReferrer(localStorage)) : undefined;
 if (!(await requireLogin(signupUrl))) throw new Error('Login required');
 document.body.style.visibility = 'visible';
+document.getElementById('cabisStartup')?.remove();
 
 document.getElementById('navHost').innerHTML = renderBottomNav('home');
 renderLegalFooter();
@@ -1554,7 +1563,21 @@ function pickWeatherIcon(w) {
   return '☀';
 }
 
-load().catch(showLoadError);
+// The page is already unlocked here. Keep navigation usable while data syncs.
+const homeLoadTimer = setTimeout(() => {
+  const message = document.getElementById('homeLoading');
+  if (!message) return;
+  message.textContent = navigator.onLine
+    ? '日報の読み込みに時間がかかっています。'
+    : 'オフラインです。通信が戻ったら再読み込みしてください。';
+  const retry = document.getElementById('homeLoadRetry');
+  retry.style.display = 'block';
+  retry.onclick = () => location.reload();
+}, 5000);
+load().catch(error => {
+  if (document.getElementById('homeLoading')) document.getElementById('summaryCard').hidden = true;
+  showLoadError(error);
+}).finally(() => clearTimeout(homeLoadTimer));
 </script>
 <script type="module">
 import { isCoachEnabled } from './js/coach/coach-flag.js';

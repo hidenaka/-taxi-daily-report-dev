@@ -4,10 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cabis ｜ データ移行</title>
+<script async src="./js/startup.js"></script>
 <link rel="stylesheet" href="css/style.css">
 <style>body{visibility:hidden}</style>
 </head>
 <body>
+<div id="cabisStartup" role="status" style="visibility:visible;pointer-events:auto;padding:24px;text-align:center">
+  <span>読み込み中…</span>
+  <button type="button" style="min-height:44px;padding:0 18px" onclick="location.reload()">再読み込み</button>
+</div>
 <script>
 // 開発環境バッジ
 if (location.hostname.includes('-dev')) {
@@ -59,6 +64,7 @@ import { doc, setDoc, writeBatch, getFirestore } from "https://www.gstatic.com/f
 
 if (!(await requireLogin())) throw new Error('Login required');
 document.body.style.visibility = 'visible';
+document.getElementById('cabisStartup')?.remove();
 
 const REPO = localStorage.getItem('github_data_repo') || 'hidenaka/taxi-daily-report-data';
 const logEl = document.getElementById('log');

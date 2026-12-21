@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cabis ｜ 日報一括取込</title>
+<script async src="./js/startup.js"></script>
 <link rel="stylesheet" href="css/style.css">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -30,6 +31,10 @@
 <style>body{visibility:hidden;pointer-events:none;}</style>
 </head>
 <body>
+<div id="cabisStartup" role="status" style="visibility:visible;pointer-events:auto;padding:24px;text-align:center">
+  <span>読み込み中…</span>
+  <button type="button" style="min-height:44px;padding:0 18px" onclick="location.reload()">再読み込み</button>
+</div>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));

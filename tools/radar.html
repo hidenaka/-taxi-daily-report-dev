@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Cabis ｜ 工事/雨雲マップβ</title>
+<script async src="../js/startup.js"></script>
   <!-- 表示されている版＝いま動いているHTML。sw.js の版と一緒に上げる -->
   <meta name="app-version" content="v432">
   <link rel="stylesheet" href="css/style.css">
@@ -475,6 +476,10 @@
   </style>
 </head>
 <body>
+<div id="cabisStartup" role="status" style="visibility:visible;pointer-events:auto;padding:24px;text-align:center">
+  <span>読み込み中…</span>
+  <button type="button" style="min-height:44px;padding:0 18px" onclick="location.reload()">再読み込み</button>
+</div>
   <script type="module">
     import { enforceAccess } from '../js/access-control.js';
     if (!(await enforceAccess('core', { redirect: '../subscribe.html' }))) {

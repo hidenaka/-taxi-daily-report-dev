@@ -1,9 +1,11 @@
 const CACHE_PREFIX = 'taxi-daily-'; // このアプリ専用のキャッシュ接頭辞
-const CACHE_NAME = CACHE_PREFIX + 'v490';
+const CACHE_NAME = CACHE_PREFIX + 'v491';
 // アプリ本体（同一オリジン）。install 時に原子的にプリキャッシュする。
 const STATIC_FILES = [
   './',
   './index.html',
+  './login.html',
+  './js/startup.js',
   './input.html',
   './ocr-import.html',
   './detail.html',
@@ -197,6 +199,29 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
+// Only reuse packaged assets. Query parameters on a navigation (date, invite,
+// etc.) are read by the page itself and do not change the HTML shell.
+let packaged;
+function packagedUrl(request, url) {
+  const scope = self.registration.scope;
+  if (!url.href.startsWith(scope)) return null;
+  if (!packaged) {
+    packaged = new Map(STATIC_FILES.map(path => {
+      const asset = new URL(path, scope);
+      return [asset.pathname, asset.href];
+    }));
+  }
+  let path = url.pathname;
+  if (request.mode === 'navigate') {
+    if (path.endsWith('/') && !packaged.has(path)) path += 'index.html';
+    if (!path.endsWith('.html') && !path.endsWith('/')) return null;
+  } else if (!path.endsWith('.js') || url.search) {
+    // An explicit version must never be satisfied with another release.
+    return null;
+  }
+  return packaged.get(path) || null;
+}
+
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return; // POST等（Firestore通信など）は素通し
   const url = new URL(e.request.url);
@@ -235,6 +260,12 @@ self.addEventListener('fetch', e => {
   // デプロイ時の更新は CACHE_NAME のbumpで新SWが全ファイルを再キャッシュして反映する。
   e.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
+    // Production versions the precache, but nested ES module imports are plain.
+    const asset = packagedUrl(e.request, url);
+    if (asset && asset !== url.href) {
+      const shell = await cache.match(asset);
+      if (shell) return shell;
+    }
     const cached = await cache.match(e.request);
     const network = fetch(e.request).then(res => {
       if (res && res.ok) cache.put(e.request, res.clone());

@@ -1,6 +1,6 @@
 // アプリ更新の自動検知 + 上部帯。SW 登録は各ページの既存コードが行う。
 // 新しいバージョン(SW)が見つかると「新しいバージョンがあります [今すぐ更新]」帯を出し、
-// タップでキャッシュ全消去→再読み込みして最新ページへ更新する(閉じ開きの2回ダンス不要)。
+// タップで新しいSWに交代し、取得済みのファイルを使って再読み込みする。
 // 起動時・1時間ごと・アプリが前面に戻った時(visibilitychange)に更新チェックする。
 (() => {
   if (!('serviceWorker' in navigator)) return;
@@ -31,10 +31,7 @@
       try { waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (_) { /* 無視 */ }
       await changed;
     }
-    try {
-      const keys = await caches.keys();
-      await Promise.all(keys.map((k) => caches.delete(k)));
-    } catch (_) { /* キャッシュ消去に失敗してもリロードは行う */ }
+    // 古い版の削除はSWのactivateに任せる。ここで消すと新版の保存分も失う。
     location.reload();
   }
 
