@@ -4,6 +4,8 @@ const centerX = box => (box.bbox[0] + box.bbox[2]) / 2;
 const centerY = box => (box.bbox[1] + box.bbox[3]) / 2;
 const height = box => box.bbox[3] - box.bbox[1];
 const width = box => box.bbox[2] - box.bbox[0];
+// PP-OCR sometimes reads the 賃 in 運賃 as 貨. The fare amounts must still agree.
+const isFareLabel = box => /^運[賃貨]$/u.test(normalized(box.text));
 
 function integer(text) {
   const value = normalized(text).replace(/,/g, '').replace(/−/g, '-');
@@ -25,14 +27,16 @@ function levelRows(boxes, kmLabel) {
   const w = width(kmLabel);
   const left = boxes.filter(b => normalized(b.text) === '指数' &&
     x - centerX(b) > 4 * w && x - centerX(b) < 12 * w);
-  const right = boxes.filter(b => normalized(b.text) === '運賃' &&
+  const right = boxes.filter(b => isFareLabel(b) &&
     centerX(b) - x > 1.5 * w && centerX(b) - x < 5 * w);
   const slopes = [];
   for (const a of left) {
     for (const b of right) {
-      const slope = (centerY(b) - centerY(a)) / (centerX(b) - centerX(a));
-      const projected = centerY(a) + slope * (x - centerX(a));
-      if (Math.abs(slope) <= 0.08 && Math.abs(projected - y) <= height(kmLabel) * 0.35) {
+      // Anchor the distance column itself. Small OCR offsets in the fare
+      // heading must not shift the row boundary across a distance digit.
+      const slope = (y - centerY(a)) / (x - centerX(a));
+      const projectedFareY = y + slope * (centerX(b) - x);
+      if (Math.abs(slope) <= 0.08 && Math.abs(projectedFareY - centerY(b)) <= height(kmLabel) * 0.35) {
         slopes.push(slope);
       }
     }
@@ -99,7 +103,7 @@ export function readTotalKm(boxes, kmLabel) {
   const rows = namedRows.map(matches => matches[0]);
   if (!(centerY(rows[0]) < centerY(rows[1]) && centerY(rows[1]) < centerY(rows[2]))) return null;
 
-  const fares = usable.filter(box => normalized(box.text) === '運賃' &&
+  const fares = usable.filter(box => isFareLabel(box) &&
     box.bbox[0] > kmLabel.bbox[2] && sameRow(box, kmLabel))
     .sort((a, b) => a.bbox[0] - b.bbox[0]);
   if (fares.length < 2) return null;

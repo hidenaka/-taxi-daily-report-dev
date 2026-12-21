@@ -207,3 +207,18 @@ test('opposite tilt still selects the printed difference for a cumulative meter'
   assert.equal(km(slanted), 253);
   assert.equal(km(slanted.filter(b => b.text !== '253')), null);
 });
+
+test('a fare label recognized as 運貨 still requires the separate matching daily fare', () => {
+  // The photo used by the optional integration test is not in the repository.
+  const misread = [
+    ['指数',505,461,603,510], ['走行KM',1554,444,1705,490],
+    ['運貨',2032,432,2131,481], ['運賃',3649,393,3764,448], ['89,100',3923,390,4071,443],
+    ['今回',502,527,597,577], ['309',1655,512,1739,561], ['89100',2069,504,2192,550],
+    ['前回',498,588,593,637], ['376',1656,578,1738,623], ['104180',2056,569,2190,613],
+    ['差引',493,648,591,694], ['-67',1654,638,1741,692], ['-15080',2051,633,2192,674],
+  ].map(([text, ...bbox]) => ({text, bbox}));
+  assert.equal(km(misread), 309);
+  assert.equal(km(replace(misread, '89,100', '104,180')), null);
+  assert.equal(km(misread.filter(b => b.text !== '309')), null);
+  assert.equal(km(replace(misread, '運貨', '料金')), null);
+});
