@@ -176,3 +176,34 @@ test('dropping row labels or distance values can never turn 341 into the previou
     assert.ok(result === 341 || result === null, `mask=${mask}, distance=${result}`);
   }
 });
+
+// OCR positions from a tilted daily report. Only the relevant table cells are retained.
+const tilted = [
+  ['指数',371,583,471,632], ['実車KM',1211,559,1363,608],
+  ['走行KM',1440,553,1592,602], ['走行時間',1657,550,1831,595],
+  ['運賃',1921,543,2022,593], ['運賃',3530,480,3648,539], ['95,960',3804,453,3961,512],
+  ['今回',370,649,466,699], ['194',1316,629,1399,675], ['349',1544,622,1626,667],
+  ['761',1772,617,1854,663], ['95960',1966,616,2080,656],
+  ['前回',367,709,463,758], ['156',1319,691,1398,735], ['260',1544,683,1629,729],
+  ['617',1776,680,1855,725], ['85950',1966,678,2081,718],
+  ['差引',363,770,462,816], ['38',1333,750,1400,799], ['89',1563,743,1628,792],
+  ['144',1776,741,1858,787], ['10010',1968,739,2084,780],
+].map(([text, ...bbox]) => ({text, bbox}));
+
+test('tilted daily report matches both fares and selects 349, never 260 or 89', () => {
+  assert.equal(km(tilted), 349);
+  assert.equal(km([...tilted].reverse()), 349);
+  assert.equal(km(tilted.filter(b => b.text !== '349')), null);
+  assert.equal(km(replace(tilted, '95,960', '85,950')), null);
+  assert.equal(km(tilted.filter(b => b.text !== '今回')), null);
+});
+
+test('opposite tilt still selects the printed difference for a cumulative meter', () => {
+  const cumulative = [...photo1, {text:'指数',bbox:[424,428,526,478]}];
+  const slanted = cumulative.map(({text, bbox:[x,y,right,bottom]}) => {
+    const dy = ((x + right) / 2 - 475) * 0.024;
+    return {text,bbox:[x,y+dy,right,bottom+dy]};
+  });
+  assert.equal(km(slanted), 253);
+  assert.equal(km(slanted.filter(b => b.text !== '253')), null);
+});

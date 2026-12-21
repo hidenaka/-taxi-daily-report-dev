@@ -16,6 +16,35 @@ function sameRow(a, b) {
   return Math.abs(centerY(a) - centerY(b)) <= Math.max(height(a), height(b)) * 0.65;
 }
 
+// Project the printed rows onto the 走行KM vertical axis. Estimate tilt only
+// from headings, never from the numbers we need to distinguish. The second
+// 指数 table and the summary 運賃 must not be used as anchors.
+function levelRows(boxes, kmLabel) {
+  const x = centerX(kmLabel);
+  const y = centerY(kmLabel);
+  const w = width(kmLabel);
+  const left = boxes.filter(b => normalized(b.text) === '指数' &&
+    x - centerX(b) > 4 * w && x - centerX(b) < 12 * w);
+  const right = boxes.filter(b => normalized(b.text) === '運賃' &&
+    centerX(b) - x > 1.5 * w && centerX(b) - x < 5 * w);
+  const slopes = [];
+  for (const a of left) {
+    for (const b of right) {
+      const slope = (centerY(b) - centerY(a)) / (centerX(b) - centerX(a));
+      const projected = centerY(a) + slope * (x - centerX(a));
+      if (Math.abs(slope) <= 0.08 && Math.abs(projected - y) <= height(kmLabel) * 0.35) {
+        slopes.push(slope);
+      }
+    }
+  }
+  if (slopes.length !== 1) return boxes;
+  return boxes.map(box => {
+    const dy = slopes[0] * (centerX(box) - x);
+    const [l, t, r, b] = box.bbox;
+    return { ...box, bbox: [l, t - dy, r, b - dy] };
+  });
+}
+
 function columnValues(boxes, label) {
   const maxDx = Math.max(width(label) * 0.85, height(label) * 2.5);
   return boxes.filter(box => integer(box.text) !== null &&
@@ -56,7 +85,7 @@ export function readTotalKm(boxes, kmLabel) {
   const valid = box => box && Array.isArray(box.bbox) && box.bbox.length === 4 &&
     box.bbox.every(Number.isFinite) && width(box) > 0 && height(box) > 0;
   if (!Array.isArray(boxes) || !valid(kmLabel)) return null;
-  const usable = boxes.filter(valid);
+  const usable = levelRows(boxes.filter(valid), kmLabel);
   const distances = columnValues(usable, kmLabel);
   const rowLabels = usable.filter(box => ['今回', '前回', '差引'].includes(normalized(box.text)) &&
     box.bbox[2] < kmLabel.bbox[0] && centerY(box) > kmLabel.bbox[3] &&
