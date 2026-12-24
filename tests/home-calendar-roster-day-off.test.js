@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { test, assert } from './run.js';
-import { isRosterDayOff } from '../js/planned-shifts.js';
+import { getPlannedVehicle, isRosterDayOff, isValidVehicle } from '../js/planned-shifts.js';
+import { calcDailySales } from '../js/payroll.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(resolve(here, '../index.html'), 'utf8');
@@ -14,6 +15,31 @@ function renderCalendarSource() {
   assert.notEqual(end, -1, 'renderCalendar must end before formatNextShift');
   return html.slice(start, end);
 }
+
+test('home sales cells follow the recorded vehicle, including when it differs from the plan', () => {
+  const dates = ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28'];
+  const card = { style: {} };
+  const config = {shifts: {expandedDates: dates, plannedVehicles: {
+    [dates[0]]: 'premium', [dates[1]]: 'japantaxi', [dates[2]]: 'premium',
+    [dates[3]]: 'japantaxi', [dates[4]]: 'premium',
+  }}};
+  const scope = {
+    config, document: {getElementById: () => card}, eachDateInRange: () => dates,
+    todayIso: () => dates[0], isHoliday: () => false, formatNextShift: d => d,
+    getPlannedVehicle, isValidVehicle, calcDailySales, isRosterDayOff,
+    pickWeatherIcon: () => '', shortYen: String,
+  };
+  const render = new Function(...Object.keys(scope), renderCalendarSource() + '\nreturn renderCalendar;')(...Object.values(scope));
+  render(['japantaxi', 'premium', undefined].map((vehicleType, i) =>
+    ({date: dates[i], vehicleType, totalSales: 90000 + i})), {start:dates[0], end:dates[4]}, []);
+  const cells = card.innerHTML.split('<div class="cal-cell ').slice(1).filter(s => !s.startsWith('dim'));
+  assert.match(cells[0], /^actual japantaxi today".*detail\.html\?date=2026-12-24.*>J<\/span>.*>90000</);
+  assert.match(cells[1], /^actual premium".*>P<\/span>.*>90001</);
+  assert.match(cells[2], /^actual".*>90002</);
+  assert.doesNotMatch(cells[2], /vt-badge/);
+  assert.match(cells[3], /^planned japantaxi".*予定/);
+  assert.match(cells[4], /^planned premium".*予定/);
+});
 
 function renderSource() {
   // 引数の有無で壊れないように「関数名まで」で探す。

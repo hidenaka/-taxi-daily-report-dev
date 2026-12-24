@@ -38,10 +38,24 @@
 .cal-cell { min-height: 56px; padding: 4px 2px; text-align: center; background: #fafafa; border-radius: 4px; font-size: 11px; cursor: default; user-select: none; border: 1px solid #eee; display: flex; flex-direction: column; justify-content: space-between; }
 .cal-cell.actual { background: #e3f2fd; border-color: var(--primary); cursor: pointer; }
 .cal-cell.planned { background: #e8f5e9; border-color: #66bb6a; border-style: dashed; }
-.cal-cell.planned.japantaxi { background: #b2ebf2; border-color: #00acc1; border-style: dashed; }
-.cal-cell.planned.premium { background: #bbdefb; border-color: #1976d2; border-style: dashed; }
-.cal-cell.planned.japantaxi .tag,
-.cal-cell.planned.premium .tag { color: #0d47a1; }
+.cal-cell.actual.japantaxi, .cal-cell.planned.japantaxi, .cal-key.japantaxi {
+  background: #b2ebf2; border-color: #00acc1; color: #064d59;
+}
+.cal-cell.actual.premium, .cal-cell.planned.premium, .cal-key.premium {
+  background: #bbdefb; border-color: #1976d2; color: #0d47a1;
+}
+.cal-cell .vt-badge ~ .yen, .cal-cell .vt-badge ~ .tag { color: inherit; }
+.cal-cell .vt-badge + .day { text-align: left; padding-left: 1px; }
+.cal-cell .vt-badge + .day .hol { position: absolute; top: 17px; right: 3px; }
+@media (max-width: 374px) {
+  .cal-cell .vt-badge { padding: 2px; right: 1px; }
+  .cal-cell .vt-badge + .day { font-size: 12px; padding-left: 0; }
+  .cal-cell .yen { font-size: 9px; letter-spacing: -.2px; white-space: nowrap; }
+}
+.cal-cell.japantaxi .vt-badge { background: #006b79; color: white; }
+.cal-cell.premium .vt-badge { background: #1556aa; color: white; }
+.cal-legend { display:flex; align-items:center; flex-wrap:wrap; gap:5px 10px; margin-top:8px; font-size:11px; color:#4b5563; }
+.cal-key { display:inline-block; padding:1px 4px; border:1px solid; border-radius:3px; font-weight:700; }
 .cal-cell.paid { background: #f3e5f5; border-color: #ce93d8; }
 .cal-cell.roster-day-off { background: #fff1f1; border-color: #e6a7a7; }
 .cal-cell.today { box-shadow: 0 0 0 2px #f57f17 inset; }
@@ -201,7 +215,7 @@ import { renderLegalFooter } from './js/legal-footer.js';
 import { getSubscription, requiresOnboarding, isCanceledOrUnpaid, formatStatus } from './js/subscription-state.js';
 import { isBillingFrozen } from './js/access-control.js';
 import { requireLogin, getUserId } from './js/firebase-auth.js';
-import { getPlannedVehicle, pruneOrphanVehicles, countMonthlyShifts, isRosterDayOff } from './js/planned-shifts.js';
+import { getPlannedVehicle, isValidVehicle, pruneOrphanVehicles, countMonthlyShifts, isRosterDayOff } from './js/planned-shifts.js';
 import { checkInviteAndWarn, fetchCompanyExists, loadInviteSlug, loadReferrer, buildSignupRedirectUrl } from './js/invite-url.js';
 import { shouldShowFirstRunCard, shouldMarkHasDrive } from './js/first-run.js';
 import './js/help-video.js';
@@ -1433,25 +1447,22 @@ function renderCalendar(drives, range, rosterDriveDates) {
     const isDayOff = !drive && !isPaid && !isPlanned
       && isRosterDayOff(iso, rosterDriveDates, plannedSet, today);
     const cls = ['cal-cell'];
-    let plannedVehicle = null;
+    let vehicle = null;
     if (drive) {
       cls.push('actual');
+      // 実績は日報の車種を優先。未記録の場合は予定から推測しない。
+      if (isValidVehicle(drive.vehicleType)) vehicle = drive.vehicleType;
     } else if (isPaid) {
       cls.push('paid');
     } else if (isPlanned) {
       cls.push('planned');
-      plannedVehicle = getPlannedVehicle(iso, config);
-      if (plannedVehicle) cls.push(plannedVehicle);
+      vehicle = getPlannedVehicle(iso, config);
     } else if (isDayOff) {
       cls.push('roster-day-off');
     }
+    if (vehicle) cls.push(vehicle);
     if (isToday) cls.push('today');
-    let badge = '';
-    if (drive && (drive.vehicleType === 'premium' || drive.vehicleType === 'japantaxi')) {
-      badge = `<span class="vt-badge">${drive.vehicleType === 'premium' ? 'P' : 'J'}</span>`;
-    } else if (plannedVehicle) {
-      badge = `<span class="vt-badge">${plannedVehicle === 'premium' ? 'P' : 'J'}</span>`;
-    }
+    const badge = vehicle ? `<span class="vt-badge">${vehicle === 'premium' ? 'P' : 'J'}</span>` : '';
     let inner;
     if (drive) {
       const sales = calcDailySales(drive);
@@ -1473,10 +1484,12 @@ function renderCalendar(drives, range, rosterDriveDates) {
   html += `</div>`;
   // 凡例
   html += `
-    <div style="display:flex;gap:10px;margin-top:6px;font-size:10px;color:var(--muted);flex-wrap:wrap;">
-      <span><span style="display:inline-block;width:10px;height:10px;background:#e3f2fd;border:1px solid var(--primary);border-radius:2px;vertical-align:middle;"></span> 実績（バッジ <strong>J</strong>=ジャパン${config.hidePremium ? '' : ' / <strong>P</strong>=プレ'}）</span>
-      <span><span style="display:inline-block;width:10px;height:10px;background:#b2ebf2;border:1px dashed #00acc1;border-radius:2px;vertical-align:middle;"></span> ジャパンタクシー予定（<strong>J</strong>）</span>
-      ${config.hidePremium ? '' : '<span><span style="display:inline-block;width:10px;height:10px;background:#bbdefb;border:1px dashed #1976d2;border-radius:2px;vertical-align:middle;"></span> プレ予定（<strong>P</strong>）</span>'}
+    <div class="cal-legend">
+      <span><span class="cal-key japantaxi">J</span> ジャパン</span>
+      ${!config.hidePremium || drives.some(d => d.vehicleType === 'premium') ? '<span><span class="cal-key premium">P</span> プレミアム</span>' : ''}
+      <span>実線は実績・点線は予定</span>
+    </div>
+    <div class="cal-legend">
       <span><span style="display:inline-block;width:10px;height:10px;background:#f3e5f5;border:1px solid #ce93d8;border-radius:2px;vertical-align:middle;"></span> 有給</span>
       <span><span style="display:inline-block;width:10px;height:10px;background:#fff1f1;border:1px solid #e6a7a7;border-radius:2px;vertical-align:middle;"></span> 公休（自動判定）</span>
     </div>
