@@ -1074,7 +1074,7 @@ export function splitOvernight(flights, now = new Date()) {
     if (f.noticePending || recent || (crossed && minutesOfDay(t) < CARRIED_OVER_UNTIL_HOUR * 60
       && !f.actualTime && f.status !== '到着')) {
       carriedOver.push({ ...f, delayMin: delayMinutesOf(f), diff });
-    } else if (!f.previousService && minutesOfDay(t) < OVERNIGHT_TO_HOUR * 60) {
+    } else if (!crossed && !f.previousService && minutesOfDay(t) < OVERNIGHT_TO_HOUR * 60) {
       morning.push(f);
     }
   }

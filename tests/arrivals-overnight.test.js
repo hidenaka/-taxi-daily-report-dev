@@ -234,3 +234,11 @@ test('到着実績、欠航便、終了した掲示に未着情報を重ねな�
     assert.deepEqual(flights,[{flightNumber:'NH084',status}]);
   }
 });
+
+test('前夜に遅延し深夜に到着した実績を朝便として再集計しない', () => {
+  const confirmed = { scheduledTime:'19:00', estimatedTime:'00:42', actualTime:'00:52',
+    status:'到着', overnightActual:true, flightNumber:'JL518' };
+  const split = splitOvernight([confirmed], night);
+  assert.equal(split.morning.length,0);
+  assert.equal(split.carriedOver.length,0);
+});
