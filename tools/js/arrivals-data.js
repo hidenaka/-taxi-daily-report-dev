@@ -8,35 +8,53 @@ export async function loadArrivals() {
 
 // ODPT が時刻未確定便で返す "to be determined" を null に正規化する。
 // nullish coalescing (`??`) のフォールバックは文字列を素通しするため、ここで吸収する。
-// あわせて status="不明" を時刻情報から「到着」「飛行中」に振り分ける。
+// 予定を過ぎても着陸の証拠にはならない。
 export function normalizeArrivals(data, now = new Date()) {
-  if (!data || !Array.isArray(data.flights)) return data;
+  if (!Array.isArray(data?.flights)) return data;
   const nowMin = now.getHours() * 60 + now.getMinutes();
+  const previous = isStaleForToday(data, now);
+  const expired = previous && dataDayOf(data) !== shiftDay(jstDayString(now), -1);
   for (const f of data.flights) {
-    if (f.estimatedTime === 'to be determined') f.estimatedTime = null;
-    if (f.scheduledTime === 'to be determined') f.scheduledTime = null;
-    if (f.actualTime === 'to be determined') f.actualTime = null;
-    // ODPT が flightStatus を返さない便は status="不明" として渡される。
-    // 長距離国際線で多い。判定:
-    //  1) actualTime あり → 「到着」（既に着陸記録あり）
-    //  2) estimatedTime/scheduledTime が現在時刻より前 → 「到着」（時刻を過ぎたものは着いている）
-    //  3) それ以外 → 「飛行中」
-    if (f.status === '不明') {
-      if (f.actualTime) {
-        f.status = '到着';
-      } else {
-        const t = f.estimatedTime ?? f.scheduledTime;
-        if (t && typeof t === 'string') {
-          const [h, m] = t.split(':').map(Number);
-          const tMin = h * 60 + m;
-          f.status = (tMin < nowMin) ? '到着' : '飛行中';
-        } else {
-          f.status = '飛行中';
-        }
-      }
+    for (const key of ['estimatedTime', 'scheduledTime', 'actualTime']) {
+      if (f[key] === 'to be determined') f[key] = null;
+    }
+    const t = flightTime(f);
+    // 23時台に取得済みの「翌0時到着実績」は、その前の運航日の同名便。
+    // 深夜の再照会で得た実績だけが、元の時刻表の翌日に属する。
+    if (expired || (f.actualTime && crossesMidnight(f, t) && dataDayOf(data) && !f.overnightActual)) {
+      f.previousService = true;
+    } else if (previous && !crossesMidnight(f, t)) f.previousService = true;
+    if (f.status === '欠航') continue;
+    if (f.actualTime) f.status = '到着';
+    else if (f.status === '不明') {
+      const diff = flightOffset(f, nowMin, t);
+      f.status = diff !== null && diff <= 0 ? '到着未確認' : '飛行中';
     }
   }
   return data;
+}
+
+// 同じ遅延を 00:42 と返す会社と 24:42 と返す会社がある。
+function crossesMidnight(f, time) {
+  const m = minutesOfDay(time);
+  return isPastMidnightTime(time) || (m != null && m < CARRIED_OVER_UNTIL_HOUR * 60
+    && (timeToMinutes(f.scheduledTime) >= 12 * 60 || f.noticePending));
+}
+
+export function flightTime(f) {
+  return f.actualTime || f.estimatedTime || f.scheduledTime;
+}
+
+function flightOffset(f, nowMin, t = flightTime(f)) {
+  const m = timeToMinutes(t);
+  if (!Number.isFinite(m)) return null;
+  if (f.previousService && crossesMidnight(f, t)) return m % 1440 - 1440 - nowMin;
+  if (crossesMidnight(f, t)) {
+    const extended = m < 1440 ? m + 1440 : m;
+    return extended - (nowMin < 720 ? 1440 : 0) - nowMin;
+  }
+  if (f.previousService) return m - 1440 - nowMin;
+  return minutesFromNow(t, nowMin);
 }
 
 export function filterByTerminals(arrivals, terminals) {
@@ -62,15 +80,11 @@ export function detectArrivalGap(flights, nowMin, opts = {}) {
   const minGap = opts.minGapMin ?? 30;
   const lowRatio = opts.lowRatio ?? 0.4;
   const lowFloor = opts.lowFloor ?? 350;
-  const t2m = (t) => {
-    if (!t || String(t).length < 4) return null;
-    const a = String(t).split(':'); const h = +a[0], m = +a[1];
-    return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
-  };
   const upcoming = [];
   for (const f of (flights || [])) {
     if (f.status === '欠航') continue;
-    const tm = t2m(f.lobbyExitTime ?? f.estimatedTime ?? f.scheduledTime);
+    const diff = flightOffset(f, nowMin, f.lobbyExitTime ?? flightTime(f));
+    const tm = diff == null ? null : nowMin + diff;
     if (tm == null || tm < nowMin || tm > nowMin + lookahead) continue;
     upcoming.push({ tm, pax: typeof f.estimatedPax === 'number' ? f.estimatedPax : 0 });
   }
@@ -104,11 +118,8 @@ export function detectArrivalGap(flights, nowMin, opts = {}) {
 export function filterByTimeWindow(flights, nowDate, pastMinutes = 30, futureMinutes = 180) {
   const nowMin = nowDate.getHours() * 60 + nowDate.getMinutes();
   return flights.filter(f => {
-    const t = f.estimatedTime ?? f.scheduledTime;
-    if (!t) return false;
-    const [h, m] = t.split(':').map(Number);
-    const fMin = h * 60 + m;
-    return fMin >= nowMin - pastMinutes && fMin <= nowMin + futureMinutes;
+    const diff = flightOffset(f, nowMin);
+    return f.noticePending || (diff !== null && diff >= -pastMinutes && diff <= futureMinutes);
   });
 }
 
@@ -184,7 +195,7 @@ export function summarizeFlights(flights, opts = {}) {
     .reduce((s, f) => s + seatsOf(f), 0);
   const totalFlights = operating.length;
   const internationalCount = operating.filter(f => f.isInternational).length;
-  const delayedCount = operating.filter(isDelayedFlight).length;
+  const delayedCount = operating.filter(f => f.noticePending || isDelayedFlight(f)).length;
   const unknownCount = operating.filter(f => !(typeof f.seatCount === 'number' && f.seatCount > 0)).length;
   const hourlyAvg = totalFlights > 0 ? Math.round(totalPax / windowHours) : 0;
   const reachNoneCount = operating.filter(f => f.reachTier === 'none').length;
@@ -232,12 +243,9 @@ export function summarizeByNoriba(arrivals, nowDate, windowMin) {
   const nowMin = nowDate.getHours() * 60 + nowDate.getMinutes();
   for (const f of arrivals.flights) {
     if (f.status === '欠航') continue;
-    const t = f.lobbyExitTime ?? f.estimatedTime ?? f.scheduledTime;
-    const fMin = timeToMinutes(t);
-    if (fMin === null) continue;
-    // arrivals.json は当日分の時刻表。過去の便(diff<0)は対象外。
-    // 日付またぎ補正は入れない(過去の早朝便を翌日と誤判定し「最終便」が壊れるため)。
-    const diff = fMin - nowMin;
+    const t = f.lobbyExitTime ?? flightTime(f);
+    const diff = flightOffset(f, nowMin, t);
+    if (diff === null) continue;
     if (diff < 0) continue; // 既に過ぎた便は対象外
     if (!Number.isInteger(f.poolLane) || f.poolLane < 1 || f.poolLane > 4) {
       if (diff <= windowMin) undetermined++;
@@ -318,8 +326,8 @@ export function detectTopics(flights, nowMinutes = null, opts = {}) {
   const includeNotice = opts.includeNotice === true;
   const topics = [];
   for (const f of flights) {
-    if (f.status === '到着' || f.status === '欠航') continue;
-    const posted = includeNotice && f.laneSource === 'notice';
+    if (f.previousService || f.status === '到着' || f.status === '欠航') continue;
+    const posted = includeNotice && (f.laneSource === 'notice' || f.noticePending);
     const sched = timeToMinutes(f.scheduledTime);
     // 掲示に出ている便は掲示の到着予定を正とする。APIが定刻のまま更新されていない
     // ことがあり(実データ: JL920 定刻22:00のまま/掲示23:37)、遅れ幅も掲示から数え直す。
@@ -333,7 +341,7 @@ export function detectTopics(flights, nowMinutes = null, opts = {}) {
     if (delayMin < BIG_DELAY_MIN && !posted) continue;
     if (nowMinutes !== null && disp !== null) {
       const rel = wrapHalfDay(disp - nowMinutes);
-      if (rel < -TOPIC_PAST_GRACE_MIN) continue; // 30分以上過去=表示しない
+      if (!f.noticePending && rel < -TOPIC_PAST_GRACE_MIN) continue; // 30分以上過去=表示しない
     }
     topics.push({
       flightNumber: f.flightNumber,
@@ -771,6 +779,63 @@ const normalizeFlightNumber = (s) => {
   return m ? m[1] + m[2] : null;
 };
 
+// 掲示にしかいない便を補う。掲示は短周期で更新されるため、古い未着情報は再利用しない。
+export function applyLiveNotices(flights, notice, now = new Date()) {
+  const late = notice?.lateFlights;
+  const age = now.getTime() - Date.parse(notice?.updatedAt);
+  if (!Array.isArray(late?.flights) || late.allClear || late.summary?.allClear
+    || !Number.isFinite(age) || age < -5 * 60000 || age > 30 * 60000) return false;
+  const pending = [];
+  for (const nf of late.flights) {
+    if (nf.arrived) continue;
+    const name = String(nf.name || '').normalize('NFKC');
+    const number = noticeNameToFlightNumber(name);
+    const eta = nf.eta?.text;
+    const terminal = Number(nf.terminal) || (nf.stall ? (nf.stall <= 2 ? 1 : 2) : null);
+    const sameNumber = number ? flights.filter(x => normalizeFlightNumber(x.flightNumber) === number) : [];
+    let f = sameNumber.find(x => !x.actualTime && x.status !== '欠航' && x.status !== '到着') || sameNumber[0];
+    if (!f && /^[0-2]?\d:[0-5]\d$/.test(eta) && [1,2,3].includes(terminal)) {
+      const carrier = Object.keys(NOTICE_CARRIER_TO_IATA).find(c => name.includes(c));
+      const origin = name.match(/札幌|新千歳|千歳|那覇|沖縄|福岡|大阪|伊丹|関西|北九州|鹿児島|熊本|長崎|宮崎|函館|旭川|広島|神戸|名古屋|小松|高松|松山|大分|石垣|宮古/)?.[0];
+      const route = origin === '札幌' || origin === '新千歳' ? '千歳' : origin === '沖縄' ? '那覇' : origin;
+      const airline = NOTICE_CARRIER_TO_IATA[carrier];
+      const key = [terminal, carrier, route, eta, nf.pax].join('/');
+      if (!number) {
+        if (!carrier || !route) continue;
+        f = flights.find(x => x.noticeKey === key);
+        const matches = flights.filter(x => x.terminal === 'T' + terminal && x.fromName === route
+          && x.flightNumber?.startsWith(airline) && !x.actualTime && !['到着','欠航'].includes(x.status)
+          && Math.abs(wrapHalfDay(timeToMinutes(flightTime(x)) - timeToMinutes(eta))) <= 90);
+        if (!f && matches.length === 1) f = matches[0];
+        if (!f && matches.length > 1) continue; // 複数の候補に同じ人数を足さない
+      }
+      if (!f) {
+        f = { flightNumber: number || carrier, airline: carrier || number.slice(0,2),
+          fromName: origin || '出発地未定', terminal: 'T' + terminal, aircraftCode: null,
+          noticeOnly: true, noticeKey: key };
+        flights.push(f);
+      }
+    }
+    if (!f || f.actualTime || ['到着','欠航'].includes(f.status)) continue;
+    if (number) pending.push(nf);
+    else {
+      if (Number.isInteger(nf.pax) && nf.pax > 0) { f.estimatedPax = nf.pax; f.paxSource = 'notice'; }
+      if ([1,2,3,4].includes(nf.stall)) { f.poolLane = nf.stall; f.laneSource = 'notice'; }
+    }
+    f.noticePending = true;
+    f.previousService = false;
+    f.status = '未着（現地掲示）';
+    if (/^[0-2]?\d:[0-5]\d$/.test(eta)) {
+      f.estimatedTime = eta.padStart(5, '0');
+      f.noticeApprox = !!nf.eta.approx;
+      // 古いロビー時刻のまま需要を過去に落とさない。
+      f.lobbyExitTime = null;
+    }
+  }
+  applyNoticeOverrides(flights, { flights: pending });
+  return true;
+}
+
 // 掲示の未着便を便番号でマッチさせ、搭乗人数(f.estimatedPax)と号(f.poolLane)を上書きする。
 // 上書きした便には f.paxSource='notice' / f.noticeEta を付け、元の値は f.estimatedPaxModel /
 // f.poolLaneModel に退避する(表示側が「現地掲示」バッジと差分表示に使う)。到着済み掲示は無視。
@@ -934,7 +999,7 @@ export async function loadArrivalsForDay(day) {
 // =============================================================================
 // 日付をまたぐ深夜の便
 //
-// 到着便データは前日 23:45 が最終更新で、そこから遅れた便は「24:33」のように
+// 前日分の時刻表で、日付をまたいだ遅延便は「24:33」のように
 // 24時を超えた表記で入る(実データ: 9/8 NH4738 千歳 定刻22:40 → 24:33 号3)。
 // 0時を過ぎるとこの便こそが乗務中に必要な情報だが、"24:33" を素直に読むと
 // 1473分となり「23時間後の便」に化けて埋もれていた。
@@ -1000,35 +1065,21 @@ export function splitOvernight(flights, now = new Date()) {
   const morning = [];
   for (const f of flights) {
     if (f.status === '欠航') continue;
-    const t = f.estimatedTime ?? f.scheduledTime;
-    // 直前に着いたばかりの便。0時を過ぎた直後は、まだロビーに客が残っているので
-    // 「さっき何が着いたか」が要る(23:55着を0:10に見る、など)。
-    if (!isPastMidnightTime(t)) {
-      const ago = minutesFromNow(t, nowMin);
-      if (ago != null && ago <= 0 && ago >= -JUST_LANDED_WITHIN_MIN) {
-        const sch = minutesOfDay(f.scheduledTime);
-        const est = minutesOfDay(t);
-        carriedOver.push({ ...f, delayMin: (sch != null && est != null) ? est - sch : null });
-        continue;
-      }
-    }
-    if (isPastMidnightTime(t)) {
-      const sch = minutesOfDay(f.scheduledTime);
-      const est = minutesOfDay(t);
-      // 翌朝までに着くものだけ。それを超えるのは「翌日に振り替わった便」で今夜の話ではない。
-      if (est == null || est >= CARRIED_OVER_UNTIL_HOUR * 60) continue;
-      // 定刻が前日の夜、到着が翌日なので 24時間ぶん足して遅れを出す
-      const delayMin = (sch != null && est != null) ? (est + 24 * 60) - sch : null;
-      carriedOver.push({ ...f, delayMin });
-    } else {
-      const m = minutesOfDay(t);
-      if (m != null && m < OVERNIGHT_TO_HOUR * 60) morning.push(f);
+    const t = flightTime(f);
+    if (f.previousService && crossesMidnight(f, t)) continue;
+    const diff = flightOffset(f, nowMin, t);
+    if (diff === null) continue;
+    const crossed = crossesMidnight(f, t);
+    const recent = diff <= 0 && diff >= -JUST_LANDED_WITHIN_MIN;
+    if (f.noticePending || recent || (crossed && minutesOfDay(t) < CARRIED_OVER_UNTIL_HOUR * 60
+      && !f.actualTime && f.status !== '到着')) {
+      carriedOver.push({ ...f, delayMin: delayMinutesOf(f), diff });
+    } else if (!f.previousService && minutesOfDay(t) < OVERNIGHT_TO_HOUR * 60) {
+      morning.push(f);
     }
   }
-  // 並べ替えは「いまから何分後か」で。時刻の数値で並べると 24:33(=0:33) が
-  // 23:55 より前に来てしまい、実際の到着順と食い違う。
-  const byWhen = (a, b) => (minutesFromNow(a.estimatedTime ?? a.scheduledTime, nowMin) ?? 0) - (minutesFromNow(b.estimatedTime ?? b.scheduledTime, nowMin) ?? 0);
-  const byTime = (a, b) => (minutesOfDay(a.estimatedTime ?? a.scheduledTime) ?? 0) - (minutesOfDay(b.estimatedTime ?? b.scheduledTime) ?? 0);
+  const byWhen = (a, b) => a.diff - b.diff;
+  const byTime = (a, b) => (minutesOfDay(flightTime(a)) ?? 0) - (minutesOfDay(flightTime(b)) ?? 0);
   carriedOver.sort(byWhen);
   morning.sort(byTime);
   return { isOvernight: true, carriedOver, morning };

@@ -1,5 +1,11 @@
 import { airlineToColorKey } from './airline-color.js';
-import { minutesFromNow } from './arrivals-data.js';
+import { minutesFromNow, flightTime } from './arrivals-data.js';
+
+function clock(time, padded = false) {
+  const match = String(time ?? '').match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return padded ? '--:--' : '';
+  return String(Number(match[1]) % 24).padStart(padded ? 2 : 1, '0') + ':' + match[2];
+}
 
 const VALID_TERMINALS = new Set(['T1', 'T2', 'T3']);
 
@@ -161,12 +167,6 @@ export function renderDelayLaneGuide(container, guide) {
   const paxText = (t) => (typeof t.estimatedPax === 'number') ? `約${t.estimatedPax}人` : '人数不明';
   // 到着便APIは深夜を "24:07"、現地掲示は "0:01" と書く。1つの一覧に混ざると読めないので
   // ここでは時計どおりの表記(0:07)に揃える。
-  const clock = (s) => {
-    const m = String(s ?? '').match(/^(\d{1,2}):(\d{2})$/);
-    if (!m) return String(s ?? '');
-    const h = parseInt(m[1], 10);
-    return (h >= 24) ? `${h - 24}:${m[2]}` : `${h}:${m[2]}`;
-  };
   const timeText = (t) => clock(t.displayTime ?? t.estimatedTime);
   // 掲示に出ている便は遅れ幅が小さいこともある(0分を「0分遅れ」と書かない)
   const delayText = (t) => (t.delayMin > 0) ? ` ・ ${t.delayMin}分遅れ` : '';
@@ -341,7 +341,7 @@ function appendFlightRow(container, f) {
     + (isDelayed ? ' is-delayed' : '')
     + (isCancelled ? ' is-cancelled' : '')
     + (isUnknown ? ' is-unknown' : '');
-  const time = f.estimatedTime ?? f.scheduledTime ?? '--:--';
+  const time = clock(flightTime(f), true) + (f.noticeApprox ? '頃' : '');
   const aircraft = f.aircraftCode ?? '機材不明';
   const hasPax = f.estimatedPax !== null && f.estimatedPax !== undefined;
   const hasSeats = f.seatCount !== null && f.seatCount !== undefined;
@@ -428,7 +428,10 @@ export function renderPoolNotice(el, notice) {
   }
   if (notice.hasFlightNotice && notice.flightNoticeText) {
     // 構造化サマリ(lateFlights): 号別の未着人数・次便・客列をチップで先頭に出す
-    const sum = notice.lateFlights && notice.lateFlights.summary;
+    const stamp = Date.parse(notice.updatedAt);
+    const stale = Number.isFinite(stamp) && Date.now() - stamp > 30 * 60000;
+    const asOf = Number.isFinite(stamp) ? '　' + new Date(stamp).toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'}) + (stale ? '（更新待ち・予測対象外）' : ' 時点') : '';
+    const sum = !stale && notice.lateFlights?.summary;
     let chips = '';
     if (sum) {
       const items = [];
@@ -442,7 +445,7 @@ export function renderPoolNotice(el, notice) {
       }
       if (items.length) chips = `<div class="pn-chips">${items.join('')}</div>`;
     }
-    parts.push(`<div class="pn-flight"><div class="pn-h">🚖 タクシーセンター現地案内</div>${chips}<pre class="pn-text">${esc(notice.flightNoticeText)}</pre></div>`);
+    parts.push(`<div class="pn-flight"><div class="pn-h">🚖 タクシーセンター現地案内${asOf}</div>${chips}<pre class="pn-text">${esc(notice.flightNoticeText)}</pre></div>`);
   }
   el.innerHTML = parts.join('');
   el.hidden = false;
@@ -576,35 +579,31 @@ export function renderCarriedOver(container, split, now = new Date(), opts = {})
     return;
   }
   const nowMin = now.getHours() * 60 + now.getMinutes();
+  const offset = f => f.diff ?? minutesFromNow(flightTime(f), nowMin) ?? 0;
+  const confirmed = f => Boolean(f.actualTime || f.status === '到着');
   const rowHtml = (f) => {
-    const t = f.estimatedTime ?? f.scheduledTime;
-    const hhmm = String(t).replace(/^(\d{1,2}):/, (_, h) => `${String(Number(h) >= 24 ? Number(h) - 24 : Number(h)).padStart(2, '0')}:`);
-    // 日またぎを含む「いまから何分後か」は data 側の計算を使う。
-    // 自前で引くと、0時台に見た 22:45 が「あと1355分」に化ける。
-    const diff = minutesFromNow(t, nowMin) ?? 0;
-    const when = diff > 0 ? `あと${diff}分` : `${-diff}分前に到着`;
+    const diff = offset(f);
+    const when = confirmed(f) ? `${Math.max(0,-diff)}分前に到着`
+      : diff > 0 ? `あと${diff}分` : f.noticePending ? '未着・予定時刻経過' : '到着未確認';
     const lane = Number.isInteger(f.poolLane) ? `${f.poolLane}号` : '号未定';
-    const delay = Number.isFinite(f.delayMin) && f.delayMin > 0 ? `<span class="co-delay">${f.delayMin}分遅れ</span>` : '';
-    return `<div class="co-row${diff > 0 ? ' is-coming' : ''}">
-      <span class="co-time">${hhmm}</span>
+    const delay = f.delayMin > 0 ? `<span class="co-delay">${f.delayMin}分遅れ</span>` : '';
+    const pax = f.paxSource === 'notice' ? `・降機客${f.estimatedPax}人` : '';
+    return `<div class="co-row${!confirmed(f) ? ' is-coming' : ''}">
+      <span class="co-time">${_esc(clock(flightTime(f), true))}${f.noticeApprox ? '頃' : ''}</span>
       <span class="co-when">${when}</span>
-      <span class="co-lane">${lane}</span>
-      <span class="co-from">${f.fromName ?? ''} ${f.flightNumber ?? ''}</span>
+      <span class="co-lane">${_esc(f.terminal)} ${lane}</span>
+      <span class="co-from">${_esc(f.fromName)} ${_esc(f.flightNumber)}${pax}</span>
       ${delay}
     </div>`;
   };
-
-  const isComing = (f) => (minutesFromNow(f.estimatedTime ?? f.scheduledTime, nowMin) ?? 0) > 0;
-  const coming = split.carriedOver.filter(isComing);
-  const arrived = split.carriedOver.filter((f) => !isComing(f));
-
+  const coming = split.carriedOver.filter(f => !confirmed(f) && (f.noticePending || offset(f) > 0));
+  const arrived = split.carriedOver.filter(confirmed);
+  const unknown = split.carriedOver.filter(f => !confirmed(f) && !f.noticePending && offset(f) <= 0);
   const morningNote = split.morning.length
     ? `<div class="co-morning">朝の便（${split.morning.length}便）は今は畳んでいます</div>`
     : '';
-  const head = coming.length > 0
-    ? `🌙 いま前後の便（これから ${coming.length}便 / さっき着いた ${arrived.length}便）`
-    : `🌙 さっき着いた便（${arrived.length}便）`;
-
+  const head = coming.length ? `🌙 深夜の到着見込み ${coming.length}便` : '🌙 深夜の到着状況';
+  const unconfirmed = unknown.length ? `<details class="co-fold"><summary class="co-summary">到着未確認（${unknown.length}便）</summary>${unknown.map(rowHtml).join('')}</details>` : '';
   // 着いた便は畳む。畳みの中だと分からないので、見出しに件数を出す。
   const foldHtml = arrived.length > 0
     ? `<details class="co-fold"${opts.open ? ' open' : ''}>
@@ -614,7 +613,7 @@ export function renderCarriedOver(container, split, now = new Date(), opts = {})
     : '';
 
   container.hidden = false;
-  container.innerHTML = `<div class="co-head">${head}</div>${coming.map(rowHtml).join('')}${foldHtml}${morningNote}`;
+  container.innerHTML = `<div class="co-head">${head}</div>${coming.map(rowHtml).join('')}${unconfirmed}${foldHtml}${morningNote}`;
 }
 
 // 過去の日の「その日どうだったか」。遅れの実態と、配車業務が終わった時刻を出す。

@@ -106,8 +106,8 @@ test('normalizeArrivals 後に "estimatedTime ?? scheduledTime" が機能する'
   assert.equal(displayTime, '17:45');
 });
 
-test('normalizeArrivals: status="不明" + 過去時刻 → "到着"', () => {
-  // 現在 19:50 想定で、04:21 着の便は既に到着済みのはず
+test('normalizeArrivals: status="不明" + 過去時刻だけでは到着にしない', () => {
+  // 現在 19:50 想定で、04:21 着の便は到着実績なし
   const now = new Date('2026-05-14T19:50:00+09:00');
   const data = {
     flights: [
@@ -115,7 +115,7 @@ test('normalizeArrivals: status="不明" + 過去時刻 → "到着"', () => {
     ]
   };
   normalizeArrivals(data, now);
-  assert.equal(data.flights[0].status, '到着');
+  assert.equal(data.flights[0].status, '到着未確認');
 });
 
 test('normalizeArrivals: status="不明" + 未来時刻 → "飛行中"', () => {
@@ -138,7 +138,7 @@ test('normalizeArrivals: status="不明" + estimatedTimeなし + scheduledTime�
     ]
   };
   normalizeArrivals(data, now);
-  assert.equal(data.flights[0].status, '到着');
+  assert.equal(data.flights[0].status, '到着未確認');
 });
 
 test('normalizeArrivals: status="不明" + 時刻全くなし → "飛行中"（フォールバック）', () => {

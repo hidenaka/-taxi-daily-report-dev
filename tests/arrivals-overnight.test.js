@@ -160,3 +160,77 @@ test('さっき着いた便は、直近1時間ぶんに絞る（0時台に15便�
   assert.deepEqual(r.carriedOver.map(x => x.flightNumber), ['近1', '近2'],
     '1時間より前に着いた便は出さない');
 });
+
+import { applyLiveNotices, normalizeArrivals, filterByTimeWindow, summarizeByNoriba } from '../tools/js/arrivals-data.js';
+import { renderCarriedOver } from '../tools/js/arrivals-render.js';
+
+const night = new Date('2026-12-27T02:45:00+09:00');
+const notice = { updatedAt: '2026-12-27T02:37:56+09:00', lateFlights: { flights: [
+  { name: '午前3時頃到着予定 スカイマーク札幌 降機客数169名', arrived: false, terminal: 1, pax: 169, eta: { text: '3:00', approx: true } },
+] } };
+
+test('未着掲示だけの便を重複なく表示し、号が未定なら未割当需要に含める', () => {
+  const flights = [];
+  applyLiveNotices(flights, notice, night);
+  applyLiveNotices(flights, notice, night);
+  assert.equal(flights.length, 1);
+  assert.equal(flights[0].terminal, 'T1');
+  assert.equal(flights[0].estimatedPax, 169);
+  assert.equal(filterByTimeWindow(flights, night).length, 1);
+  assert.equal(summarizeByNoriba({flights}, night, 60).undetermined, 1);
+  const box = {};
+  renderCarriedOver(box, splitOvernight(flights, night), night);
+  for (const text of ['スカイマーク', '札幌', '169人', '03:00', 'T1', '号未定']) assert.ok(box.innerHTML.includes(text), text);
+  assert.doesNotMatch(box.innerHTML, /undefined|null|NaN/);
+});
+
+test('古い掲示・終了掲示は翌日に持ち越さない', () => {
+  for (const n of [{...notice, updatedAt: '2026-12-26T02:37:56+09:00'},
+    {...notice, lateFlights: {...notice.lateFlights, allClear:true}}]) {
+    const flights = [];
+    applyLiveNotices(flights, n, night);
+    assert.equal(flights.length, 0);
+  }
+});
+
+test('新しい掲示の時刻で同じ便の一覧・乗り場予測を更新、到着実績は維持', () => {
+  const flight = { flightNumber:'NH084', scheduledTime:'23:10', estimatedTime:'24:26', lobbyExitTime:'24:51', status:'不明', terminal:'T2' };
+  const {flights} = normalizeArrivals({flights:[flight]},night);
+  applyLiveNotices(flights, {...notice, lateFlights:{flights:[{name:'ANA84 札幌', stall:3, eta:{text:'3:00'}, pax:104, arrived:false}]}},night);
+  assert.equal(flights.length,1);
+  assert.equal(filterByTimeWindow(flights,night).length,1);
+  assert.equal(summarizeByNoriba({flights},night,60).lanes[2].count,1);
+  assert.equal(flight.estimatedPax,104);
+});
+
+test('00:xxと24:xxの遅延を同じように扱い、見込だけでは到着にしない', () => {
+  for (const estimatedTime of ['00:42','24:42']) {
+    const f = { scheduledTime:'19:00', estimatedTime, status:'不明', flightNumber:'JL518' };
+    const {flights} = normalizeArrivals({flights:[f]},night);
+    assert.equal(f.status,'到着未確認');
+    assert.equal(filterByTimeWindow(flights,new Date('2026-12-26T23:50:00+09:00')).length,1);
+    const split = splitOvernight(flights,night);
+    assert.equal(split.carriedOver[0].delayMin,342);
+    assert.equal(split.morning.length,0);
+    const box = {};
+    renderCarriedOver(box,split,night);
+    assert.match(box.innerHTML,/到着未確認/);
+    assert.doesNotMatch(box.innerHTML,/分前に到着/);
+  }
+});
+
+test('前日の同名便と深夜に受けた着陸実績を区別する', () => {
+  const old = { scheduledTime:'23:00', actualTime:'02:20', flightNumber:'JL530' };
+  const {flights} = normalizeArrivals({updatedAt:'2026-12-26T23:45:00+09:00',
+    flights:[old, {...old,overnightActual:true}]},night);
+  assert.equal(splitOvernight(flights,night).carriedOver.length,1);
+  assert.equal(filterByTimeWindow(flights,night).length,1);
+});
+
+test('到着実績、欠航便、終了した掲示に未着情報を重ねない', () => {
+  for (const status of ['到着','欠航']) {
+    const flights = [{flightNumber:'NH084',status}];
+    applyLiveNotices(flights, {...notice,lateFlights:{flights:[{name:'ANA84 札幌',terminal:2,eta:{text:'3:00'}}]}}, night);
+    assert.deepEqual(flights,[{flightNumber:'NH084',status}]);
+  }
+});

@@ -160,7 +160,7 @@ test('renderDaySummary: まとめが無ければ隠す', () => {
 test('renderCarriedOver: 持ち越し便を到着時刻・遅れ・号つきで出す', () => {
   const c = stub();
   renderCarriedOver(c, { isOvernight: true, morning: [{}, {}],
-    carriedOver: [{ flightNumber: 'NH4738', fromName: '千歳', scheduledTime: '22:40', estimatedTime: '24:33', poolLane: 3, delayMin: 113, estimatedTaxiPax: 81 }] },
+    carriedOver: [{ flightNumber: 'NH4738', fromName: '千歳', scheduledTime: '22:40', estimatedTime: '24:33', poolLane: 3, delayMin: 113, actualTime: '00:33', estimatedTaxiPax: 81 }] },
     new Date('2026-09-09T00:40:00+09:00'));
   assert.equal(c.hidden, false);
   assert.ok(c.innerHTML.includes('00:33'), '24:33 ではなく 00:33');
@@ -190,7 +190,7 @@ test('renderCarriedOver: 深夜でなければ隠す', () => {
 // これから来る便は出したまま、着いてしまった便だけ畳む。
 
 const manyArrived = (n) => Array.from({ length: n }, (_, i) => ({
-  flightNumber: `X${i}`, fromName: '札幌', scheduledTime: '22:00',
+  flightNumber: `X${i}`, status: '到着', fromName: '札幌', scheduledTime: '22:00',
   estimatedTime: `23:${String(10 + i).padStart(2, '0')}`, poolLane: 1, delayMin: 70,
 }));
 

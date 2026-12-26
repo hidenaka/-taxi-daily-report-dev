@@ -1,4 +1,4 @@
-import { loadArrivals, loadPoolNotice, filterByTerminals, filterByTimeWindow, filterByLane, aggregateHeatmapClient, summarizeFlights, detectTopics, buildDelayLaneGuide, sortFlightsByTime, listOriginOptions, buildNoribaActivity, detectArrivalGap, applyNoticeOverrides, buildLaneNoticeMap, loadLanePatterns, applyLaneActuals, splitOvernight, loadArrivalDays, loadArrivalsForDay, resolveViewDay, shiftDay, formatDayLabel, dataDayOf, dayNavRange } from './arrivals-data.js';
+import { loadArrivals, loadPoolNotice, filterByTerminals, filterByTimeWindow, filterByLane, aggregateHeatmapClient, summarizeFlights, detectTopics, buildDelayLaneGuide, sortFlightsByTime, listOriginOptions, buildNoribaActivity, detectArrivalGap, applyLiveNotices, buildLaneNoticeMap, loadLanePatterns, applyLaneActuals, splitOvernight, loadArrivalDays, loadArrivalsForDay, resolveViewDay, shiftDay, formatDayLabel, dataDayOf, dayNavRange } from './arrivals-data.js';
 import { renderHeatmap, renderFlightList, renderUpdatedAt, renderSummary, renderLegend, renderDelayLaneGuide, renderWeatherBanner, renderPoolNotice, renderNoribaActivity, renderArrivalGap, renderCarriedOver, renderDaySummary } from './arrivals-render.js';
 import { initForecastSection, loadAdvanceForecast } from './forecast-section.js';
 import { initPoolStatusSection, initForecastSectionToggle, loadPoolStatus } from './pool-status-section.js';
@@ -36,7 +36,7 @@ async function refresh() {
     // どの日を見るか。指定が無ければ最新ファイル自身の日付(0時過ぎは前日のまま来る)。
     // 最新ファイルの日。過去日を見ている間も保持し、"今日へ戻る" の上限に使う。
     state.liveDay = dataDayOf(live);
-    const view = resolveViewDay({ data: live, requested: state.viewDay, now: new Date() });
+    const view = resolveViewDay({ data: live, requested: state.isLive ? null : state.viewDay, now: new Date() });
     state.viewDay = view.day;
     state.isLive = view.isLive;
     state.isToday = view.isToday;
@@ -47,7 +47,7 @@ async function refresh() {
     if (state.isLive) {
       state.poolNotice = await loadPoolNotice();
       // 現地掲示(lateFlights)の実数で深夜遅延便の人数・号を上書き(現地確定が正)
-      applyNoticeOverrides(state.arrivals?.flights ?? [], state.poolNotice?.lateFlights ?? null);
+      state.noticeFresh = applyLiveNotices(state.arrivals.flights, state.poolNotice);
       // 過去の掲示から学習した「実際に着いた号」を付ける(今夜の掲示がある便は上書きしない)
       state.lanePatterns = await loadLanePatterns();
       applyLaneActuals(state.arrivals?.flights ?? [], state.lanePatterns);
@@ -82,7 +82,8 @@ function renderDayBar() {
   if (state.isLive && !state.isToday) {
     // 0時を過ぎたが今日ぶんがまだ配信されていない状態。ここを黙っていると
     // 前日の早朝便が「これから来る便」に見えてしまう。
-    note.textContent = '今日ぶんはまだ配信されていません（表示は前日の記録）';
+    const checked = state.arrivals.overnightUpdatedAt;
+    note.textContent = checked ? `前日分の深夜便を${checked.slice(11,16)}に確認` : '前日の時刻表と現地案内を表示中';
     note.classList.add('warn');
   } else if (!state.isLive) {
     note.textContent = 'この日の記録（乗り場の状況・予測は出ません）';
@@ -103,6 +104,7 @@ function renderDayBar() {
 
 async function goDay(delta) {
   const target = shiftDay(state.viewDay, delta);
+  state.isLive = target === state.liveDay;
   state.viewDay = target;
   await refresh();
 }
@@ -166,7 +168,7 @@ function render() {
   // 乗り場別 到着見込み(全ターミナル横断・タブに依存しない)
   const noribaActs = buildNoribaActivity(state.arrivals, state.forecast ?? null, state.poolStatus ?? null, new Date());
   {
-    const laneNotice = buildLaneNoticeMap(state.poolNotice?.lateFlights ?? null);
+    const laneNotice = buildLaneNoticeMap(state.noticeFresh ? state.poolNotice.lateFlights : null);
     for (const a of noribaActs) a.notice = laneNotice[a.lane] ?? null;
   }
   renderNoribaActivity(
@@ -175,7 +177,23 @@ function render() {
     { updatedLabel: (state.arrivals && state.arrivals.updatedAt) ? new Date(state.arrivals.updatedAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '' }
   );
   // 乗り場の動き: 号ごとの「これから来る座席数」に、号の上書き済みの便を使う。
-  setStandFlowFlights(state.arrivals.flights);
+  setStandFlowFlights(state.arrivals.flights.filter(f => !f.previousService));
+  const demand = document.getElementById('notice-demand');
+  if (demand) {
+    const groups = new Map();
+    for (const f of state.arrivals.flights.filter(f => f.noticePending)) {
+      const key = f.poolLane ? `${f.poolLane}号` : `${f.terminal}（号未定）`;
+      const g = groups.get(key) ?? { count: 0, pax: 0, missing: false };
+      g.count++;
+      if (f.paxSource === 'notice') g.pax += f.estimatedPax;
+      else g.missing = true;
+      groups.set(key, g);
+    }
+    demand.hidden = !groups.size;
+    demand.textContent = [...groups].map(([key, g]) =>
+      `${key} 未着${g.count}便${g.pax ? '・降機客' + g.pax + '人' + (g.missing ? '以上' : '') : ''}`
+    ).join(' ／ ') + (groups.size ? '　現地掲示 ' + new Date(state.poolNotice.updatedAt).toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'}) : '');
+  }
   // 到着の谷間/手薄(遅延込みのロビー出が減る時間帯)。タブ非依存・全便で判定。
   const nowD = new Date();
   renderArrivalGap(
