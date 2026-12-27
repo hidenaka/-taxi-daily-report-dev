@@ -47,7 +47,7 @@ async function refresh() {
     if (state.isLive) {
       state.poolNotice = await loadPoolNotice();
       // 現地掲示(lateFlights)の実数で深夜遅延便の人数・号を上書き(現地確定が正)
-      state.noticeFresh = applyLiveNotices(state.arrivals.flights, state.poolNotice);
+      state.noticeFresh = applyLiveNotices(state.arrivals.flights, state.poolNotice, new Date(), state.viewDay);
       // 過去の掲示から学習した「実際に着いた号」を付ける(今夜の掲示がある便は上書きしない)
       state.lanePatterns = await loadLanePatterns();
       applyLaneActuals(state.arrivals?.flights ?? [], state.lanePatterns);
@@ -182,13 +182,16 @@ function render() {
       const key = f.poolLane ? `${f.poolLane}号` : `${f.terminal}（号未定）`;
       const g = groups.get(key) ?? { count: 0, pax: 0, missing: false };
       g.count++;
-      if (f.paxSource === 'notice') g.pax += f.estimatedPax;
+      if (f.paxSource === 'notice') {
+        g.pax += f.estimatedPax;
+        if (f.paxApprox) g.approx = true;
+      }
       else g.missing = true;
       groups.set(key, g);
     }
     demand.hidden = !groups.size;
     demand.textContent = [...groups].map(([key, g]) =>
-      `${key} 未着${g.count}便${g.pax ? '・降機客' + g.pax + '人' + (g.missing ? '以上' : '') : ''}`
+      `${key} 未着${g.count}便${g.pax ? '・降機客' + (g.approx ? '約' : '') + g.pax + '人' + (g.missing ? '以上' : '') : ''}`
     ).join(' ／ ') + (groups.size ? '　現地掲示 ' + new Date(state.poolNotice.updatedAt).toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'}) : '');
   }
   // 到着の谷間/手薄(遅延込みのロビー出が減る時間帯)。タブ非依存・全便で判定。

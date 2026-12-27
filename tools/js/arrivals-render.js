@@ -164,7 +164,9 @@ export function renderDelayLaneGuide(container, guide) {
     return;
   }
   container.hidden = false;
-  const paxText = (t) => (typeof t.estimatedPax === 'number') ? `約${t.estimatedPax}人` : '人数不明';
+  const paxText = (t) => typeof t.estimatedPax !== 'number' ? '人数不明'
+    : t.paxSource === 'notice' ? `掲示 ${t.paxApprox ? '約' : ''}${t.estimatedPax}人`
+    : `推定 ${t.estimatedPax}人`;
   // 到着便APIは深夜を "24:07"、現地掲示は "0:01" と書く。1つの一覧に混ざると読めないので
   // ここでは時計どおりの表記(0:07)に揃える。
   const timeText = (t) => clock(t.displayTime ?? t.estimatedTime);
@@ -331,6 +333,20 @@ export function renderStaleBanner(container, classification) {
 }
 
 // 1便分の flight-row 要素を生成して container に append する純関数。
+export function renderPassengerLine(f) {
+  if (f.status === '欠航') return '搭乗見込みなし';
+  if (!Number.isFinite(f.estimatedPax)) return '<span class="pax-est">搭乗人数 推定不可</span>';
+  const seats = f.seatCount > 0 ? `／${f.seatCount}席` : '';
+  const pct = Number.isFinite(f.loadFactor) ? (100 * f.loadFactor).toFixed(1) + '%' : '';
+  if (f.paxSource === 'notice') {
+    const ratio = pct ? ` ・ 参考 ${pct}` : '';
+    return `<span class="pax-est pax-notice">現地掲示 ${f.paxApprox ? '約' : ''}${f.estimatedPax}人</span><span class="pax-max">${seats}${ratio}</span>`;
+  }
+  const basis = f.paxSource === 'booking' ? `${_esc(f.bookingScope)} 予約率 ${pct}`
+    : pct ? `${f.loadFactorSource === 'route' ? '路線別' : '標準'}推定率 ${pct}` : '';
+  return `<span class="pax-est">推定搭乗 ${f.estimatedPax}人</span><span class="pax-max">${seats}${basis ? '<br>' + basis : ''}</span>`;
+}
+
 function appendFlightRow(container, f) {
   const isDelayed = f.status === '遅延';
   const isCancelled = f.status === '欠航';
@@ -343,14 +359,7 @@ function appendFlightRow(container, f) {
     + (isUnknown ? ' is-unknown' : '');
   const time = clock(flightTime(f), true) + (f.noticeApprox ? '頃' : '');
   const aircraft = f.aircraftCode ?? '機材不明';
-  const hasPax = f.estimatedPax !== null && f.estimatedPax !== undefined;
-  const hasSeats = f.seatCount !== null && f.seatCount !== undefined;
-  const paxLine = hasPax
-    ? (f.paxSource === 'notice'
-      ? `<span class="pax-est pax-notice">現地掲示 約${f.estimatedPax}人</span>`
-      : `<span class="pax-est">推定搭乗 ${f.estimatedPax}人</span>`)
-      + (hasSeats ? `<span class="pax-max">（最大 ${f.seatCount}人）</span>` : '')
-    : `<span class="pax-est">搭乗人数 推定不可</span>`;
+  const paxLine = renderPassengerLine(f);
   const statusIcon = isDelayed ? ' ⚠' : '';
   const reachIcon = f.reachTier === 'high' ? '🟢'
                   : f.reachTier === 'mid'  ? '🟡'
@@ -594,7 +603,7 @@ export function renderCarriedOver(container, split, now = new Date(), opts = {})
       : diff > 0 ? `あと${diff}分` : f.noticePending ? '未着・予定時刻経過' : '到着未確認';
     const lane = Number.isInteger(f.poolLane) ? `${f.poolLane}号` : '号未定';
     const delay = f.delayMin > 0 ? `<span class="co-delay">${f.delayMin}分遅れ</span>` : '';
-    const pax = f.paxSource === 'notice' ? `・降機客${f.estimatedPax}人` : '';
+    const pax = f.paxSource === 'notice' ? `・降機客${f.paxApprox ? '約' : ''}${f.estimatedPax}人` : '';
     return `<div class="co-row${!confirmed(f) ? ' is-coming' : ''}">
       <span class="co-time">${_esc(clock(flightTime(f), true))}${f.noticeApprox ? '頃' : ''}</span>
       <span class="co-when">${when}</span>

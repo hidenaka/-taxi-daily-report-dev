@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'taxi-daily-'; // このアプリ専用のキャッシュ接頭辞
-const CACHE_NAME = CACHE_PREFIX + 'v495';
+const CACHE_NAME = CACHE_PREFIX + 'v496';
 // アプリ本体（同一オリジン）。install 時に原子的にプリキャッシュする。
 const STATIC_FILES = [
   './',
@@ -136,6 +136,7 @@ const STATIC_FILES = [
   './tools/js/timer-cloud.js',
   './tools/js/arrivals-app.js',
   './tools/js/arrivals-data.js',
+  './tools/js/arrivals-pax.js',
   './tools/js/arrivals-render.js',
   './tools/js/forecast-section.js',
   './tools/js/noriba-trends.js',

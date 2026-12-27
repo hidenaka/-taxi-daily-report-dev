@@ -7,6 +7,7 @@
 //  3. 「本日の配車業務は終了しました」が出ていたら、その営業日の summary に時刻を残す
 //     （掲示は 0:20〜2:00 頃に出るので、未明の実行では前日ぶんとして記録する）
 //  4. 7日ぶんだけ残して index.json を書き直す
+import { collectNoticePassengers } from "../../tools/js/arrivals-data.js";
 import fs from "node:fs";
 import path from "node:path";
 import { buildSummary } from "./day-summary.mjs";
@@ -31,9 +32,17 @@ if (fs.existsSync(SRC)) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(day)) {
     const dest = path.join(DIR, `${day}.json`);
     // 既にある終了掲示の記録は消さない(未明の実行で先に入ることがある)
-    let keptEnd = null;
+    let saved = {};
     if (fs.existsSync(dest)) {
-      try { keptEnd = JSON.parse(fs.readFileSync(dest, "utf8")).summary?.dispatchEndedAt ?? null; } catch { /* ignore */ }
+      try { saved = JSON.parse(fs.readFileSync(dest, "utf8")); } catch { /* ignore */ }
+    }
+    const keptEnd = saved.summary?.dispatchEndedAt;
+    data.noticePassengers = saved.noticePassengers ?? {};
+    if (fs.existsSync(NOTICE)) {
+      try {
+        const notice = JSON.parse(fs.readFileSync(NOTICE, "utf8"));
+        data.noticePassengers = collectNoticePassengers(data, notice, data.noticePassengers);
+      } catch (e) { console.warn("掲示の人数を保存できません:", e.message); }
     }
     data.summary = buildSummary(data);
     if (keptEnd) data.summary.dispatchEndedAt = keptEnd;

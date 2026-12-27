@@ -1,3 +1,5 @@
+import { applyPassengerEstimate, operatingNumber, passengerNotice, setNoticePassengers } from './arrivals-pax.js';
+
 export async function loadArrivals() {
   // GitHub Pages の CDN キャッシュもバイパスするため URL に時刻クエリを付与
   const res = await fetch(`./data/arrivals.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -12,6 +14,7 @@ export async function loadArrivals() {
 export function normalizeArrivals(data, now = new Date()) {
   if (!Array.isArray(data?.flights)) return data;
   const nowMin = now.getHours() * 60 + now.getMinutes();
+  const day = dataDayOf(data);
   const previous = isStaleForToday(data, now);
   const expired = previous && dataDayOf(data) !== shiftDay(jstDayString(now), -1);
   for (const f of data.flights) {
@@ -21,7 +24,10 @@ export function normalizeArrivals(data, now = new Date()) {
     const t = flightTime(f);
     // 23時台に取得済みの「翌0時到着実績」は、その前の運航日の同名便。
     // 深夜の再照会で得た実績だけが、元の時刻表の翌日に属する。
-    if (expired || (f.actualTime && crossesMidnight(f, t) && dataDayOf(data) && !f.overnightActual)) {
+    const priorArrival = f.actualTime && crossesMidnight(f, t) && day && !f.overnightActual;
+    const observed = !priorArrival && data.noticePassengers?.[f.flightNumber];
+    applyPassengerEstimate(f, priorArrival ? shiftDay(day, -1) : day, observed);
+    if (expired || priorArrival) {
       f.previousService = true;
     } else if (previous && !crossesMidnight(f, t)) f.previousService = true;
     if (f.status === '欠航') continue;
@@ -354,6 +360,7 @@ export function detectTopics(flights, nowMinutes = null, opts = {}) {
       delayMin,
       estimatedPax: f.estimatedPax ?? null,
       paxSource: f.paxSource ?? null,
+      paxApprox: f.paxApprox,
       laneSource: f.laneSource ?? null,
       poolLaneModel: f.poolLaneModel ?? null,
       noticeEta: f.noticeEta ?? null,
@@ -776,24 +783,64 @@ export function noticeNameToFlightNumber(name) {
 
 const normalizeFlightNumber = (s) => {
   const m = String(s ?? '').replace(/\s/g, '').match(/^([A-Z0-9]{2})0*(\d+)$/);
-  return m ? m[1] + m[2] : null;
+  return m ? operatingNumber(m[1] + m[2]) : null;
 };
 
+// 深夜の現地掲示は05:00の運航日切替前まで前日扱い。
+function noticeDay(notice) {
+  const ts = Date.parse(notice?.updatedAt);
+  return Number.isFinite(ts) ? jstDayString(new Date(ts - 5 * 3600000)) : null;
+}
+
+function sameFlight(f, number, name) {
+  if (normalizeFlightNumber(f.flightNumber) !== normalizeFlightNumber(number)) return false;
+  if (f.from && /札幌|千歳/.test(name) && f.from !== 'CTS') return false;
+  if (f.from && /沖縄|那覇/.test(name) && f.from !== 'OKA') return false;
+  return true;
+}
+
+// 履歴には人数のみを残す。到着済みの便を未着に戻さない。
+export function collectNoticePassengers(data, notice, saved = {}) {
+  const result = { ...saved };
+  if (!noticeDay(notice) || noticeDay(notice) !== dataDayOf(data)) return result;
+  for (const nf of notice.lateFlights?.flights ?? []) {
+    const name = String(nf.name || '').normalize('NFKC');
+    const number = noticeNameToFlightNumber(name);
+    if (!number || !Number.isInteger(nf.pax) || nf.pax <= 0) continue;
+    const candidates = data.flights.filter(f => sameFlight(f, number, name) && f.status !== '欠航'
+      && !(f.actualTime && crossesMidnight(f, f.actualTime) && !f.overnightActual));
+    if (candidates.length !== 1) continue;
+    const key = candidates[0].flightNumber;
+    const paxApprox = passengerNotice(nf, notice).paxApprox !== false;
+    const old = result[key];
+    if (old && ((!old.paxApprox && paxApprox) || (old.paxApprox === paxApprox
+      && Date.parse(old.updatedAt) >= Date.parse(notice.updatedAt)))) continue;
+    result[key] = { pax: nf.pax, paxApprox, updatedAt: notice.updatedAt };
+  }
+  return result;
+}
+
 // 掲示にしかいない便を補う。掲示は短周期で更新されるため、古い未着情報は再利用しない。
-export function applyLiveNotices(flights, notice, now = new Date()) {
+export function applyLiveNotices(flights, notice, now = new Date(), day = null) {
+  if (day && day !== noticeDay(notice)) return false;
   const late = notice?.lateFlights;
   const age = now.getTime() - Date.parse(notice?.updatedAt);
   if (!Array.isArray(late?.flights) || late.allClear || late.summary?.allClear
     || !Number.isFinite(age) || age < -5 * 60000 || age > 30 * 60000) return false;
-  const pending = [];
-  for (const nf of late.flights) {
-    if (nf.arrived) continue;
+  for (const raw of late.flights) {
+    const nf = passengerNotice(raw, notice);
     const name = String(nf.name || '').normalize('NFKC');
     const number = noticeNameToFlightNumber(name);
     const eta = nf.eta?.text;
     const terminal = Number(nf.terminal) || (nf.stall ? (nf.stall <= 2 ? 1 : 2) : null);
-    const sameNumber = number ? flights.filter(x => normalizeFlightNumber(x.flightNumber) === number) : [];
+    const sameNumber = number ? flights.filter(x => sameFlight(x, number, name)) : [];
+    // 同じ共同運航番号でも出発地が矛盾するときは推定便を追加しない。
+    if (number && !sameNumber.length && flights.some(x => normalizeFlightNumber(x.flightNumber) === normalizeFlightNumber(number))) continue;
     let f = sameNumber.find(x => !x.actualTime && x.status !== '欠航' && x.status !== '到着') || sameNumber[0];
+    if (nf.arrived || f?.actualTime || f?.status === '到着') {
+      if (f && !f.previousService && f.status !== '欠航') setNoticePassengers(f, nf);
+      continue;
+    }
     if (!f && /^[0-2]?\d:[0-5]\d$/.test(eta) && [1,2,3].includes(terminal)) {
       const carrier = Object.keys(NOTICE_CARRIER_TO_IATA).find(c => name.includes(c));
       const origin = name.match(/札幌|新千歳|千歳|那覇|沖縄|福岡|大阪|伊丹|関西|北九州|鹿児島|熊本|長崎|宮崎|函館|旭川|広島|神戸|名古屋|小松|高松|松山|大分|石垣|宮古/)?.[0];
@@ -817,9 +864,9 @@ export function applyLiveNotices(flights, notice, now = new Date()) {
       }
     }
     if (!f || f.actualTime || ['到着','欠航'].includes(f.status)) continue;
-    if (number) pending.push(nf);
+    if (number) applyNoticeOverrides([f], { flights: [nf] });
     else {
-      if (Number.isInteger(nf.pax) && nf.pax > 0) { f.estimatedPax = nf.pax; f.paxSource = 'notice'; }
+      setNoticePassengers(f, nf);
       if ([1,2,3,4].includes(nf.stall)) { f.poolLane = nf.stall; f.laneSource = 'notice'; }
     }
     f.noticePending = true;
@@ -832,7 +879,6 @@ export function applyLiveNotices(flights, notice, now = new Date()) {
       f.lobbyExitTime = null;
     }
   }
-  applyNoticeOverrides(flights, { flights: pending });
   return true;
 }
 
@@ -845,21 +891,17 @@ export function applyNoticeOverrides(flights, lateFlights) {
   const byNumber = new Map();
   for (const nf of lateFlights.flights) {
     if (nf.arrived) continue;
-    const fno = noticeNameToFlightNumber(nf.name);
-    if (fno) byNumber.set(fno, nf);
+    const fno = noticeNameToFlightNumber(String(nf.name || '').normalize('NFKC'));
+    if (fno) byNumber.set(normalizeFlightNumber(fno), nf);
   }
   if (byNumber.size === 0) return 0;
   let count = 0;
   for (const f of flights) {
-    if (f.status === '到着' || f.status === '欠航') continue;
+    if (f.actualTime || f.status === '到着' || f.status === '欠航') continue;
     const fno = normalizeFlightNumber(f.flightNumber);
     const nf = fno ? byNumber.get(fno) : null;
     if (!nf) continue;
-    if (typeof nf.pax === 'number' && nf.pax > 0) {
-      f.estimatedPaxModel = f.estimatedPax ?? null;
-      f.estimatedPax = nf.pax;
-      f.paxSource = 'notice';
-    }
+    setNoticePassengers(f, nf);
     // 掲示に号があれば、推定と一致していても laneSource='notice'(=確定)を立てる。
     // 一致時に立てないと「掲示に載っている便」を後段で見分けられず、遅延便ガイドで
     // 確定情報が落ちて推定だけが残る(2026-06-26の掲示14便で再現。8便中1便しか出なかった)。
