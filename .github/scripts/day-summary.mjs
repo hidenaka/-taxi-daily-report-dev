@@ -38,7 +38,8 @@ export function buildSummary(data) {
     const eRaw = x.actualTime ?? x.estimatedTime;
     const e = minutesOfDay(eRaw);
     if (s == null || e == null) continue;
-    const d = isPastMidnight(eRaw) ? (e + 1440) - s : e - s;
+    const crossed = isPastMidnight(eRaw) || (x.overnightActual === true && !!x.actualTime);
+    const d = crossed ? (e + 1440) - s : e - s;
     if (d >= 15) delayed15++;
     if (d >= 30) delayed30++;
     if (d > maxDelay) {
@@ -46,7 +47,7 @@ export function buildSummary(data) {
       maxDelayFlight = { flightNumber: x.flightNumber, fromName: x.fromName, scheduledTime: x.scheduledTime, estimatedTime: eRaw, poolLane: x.poolLane ?? null, delayMin: d };
     }
     // 翌朝までに着くものだけ「今夜の持ち越し」。翌日昼に振り替わった便は別の話。
-    if (isPastMidnight(eRaw) && e < CARRIED_OVER_UNTIL_HOUR * 60) {
+    if (crossed && e < CARRIED_OVER_UNTIL_HOUR * 60) {
       overnight.push({ flightNumber: x.flightNumber, fromName: x.fromName, scheduledTime: x.scheduledTime, estimatedTime: eRaw, poolLane: x.poolLane ?? null, delayMin: d });
     }
   }

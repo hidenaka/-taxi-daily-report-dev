@@ -1,5 +1,5 @@
 import { airlineToColorKey } from './airline-color.js';
-import { minutesFromNow, flightTime } from './arrivals-data.js';
+import { minutesFromNow, flightTime, latestArrivalUpdate } from './arrivals-data.js';
 
 function clock(time, padded = false) {
   const match = String(time ?? '').match(/^(\d{1,2}):(\d{2})$/);
@@ -398,16 +398,23 @@ export function renderFlightList(container, flights) {
   for (const f of flights) appendFlightRow(container, f);
 }
 
-export function renderUpdatedAt(container, updatedAt, totalUnknownAircraft) {
-  const t = new Date(updatedAt);
-  const minAgo = Math.floor((Date.now() - t.getTime()) / 60000);
-  const stale = minAgo > 10;
-  const hh = String(t.getHours()).padStart(2, '0');
-  const mm = String(t.getMinutes()).padStart(2, '0');
+export function arrivalClock(iso) {
+  const time = new Date(iso);
+  if (!iso || !Number.isFinite(time.getTime())) return '--:--';
+  return time.toLocaleTimeString('ja-JP', { timeZone:'Asia/Tokyo', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
+}
+
+export function renderUpdatedAt(container, data, now = Date.now()) {
+  const latest = latestArrivalUpdate(data);
+  const age = Math.max(0, Math.floor((now - Date.parse(latest)) / 60000));
+  const stale = !Number.isFinite(age) || age > 10;
+  const totalUnknownAircraft = data.stats?.unknownAircraft ?? 0;
+  const label = latest && latest === data.overnightUpdatedAt ? '（深夜便）' : '';
+  const elapsed = Number.isFinite(age) ? `（${age}分前）` : '';
   container.innerHTML = `
-    <span class="updated">最終更新: ${hh}:${mm} (${minAgo}分前)${stale ? ' ⚠ データが古い' : ''}</span>
+    <span class="updated">最終更新${label} ${arrivalClock(latest)}${elapsed}${stale ? ' ⚠ データが古い' : ''}</span>
     <span class="unknown-stat">${totalUnknownAircraft > 0 ? `機材不明: ${totalUnknownAircraft}便` : ''}</span>
-    <span class="source">データ出典: ODPT / 国交省統計</span>
+    <span class="source">データ出典　ODPT / 羽田空港 / 国交省統計</span>
   `;
   container.classList.toggle('is-stale', stale);
 }

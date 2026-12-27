@@ -233,3 +233,26 @@ test('renderCarriedOver: 着いた便が無ければ畳みは出さない', () =
   assert.ok(!c.innerHTML.includes('<details'), '畳むものが無いときは出さない');
   assert.ok(c.innerHTML.includes('COMING'));
 });
+
+import { renderUpdatedAt } from '../tools/js/arrivals-render.js';
+import { dataDayOf, latestArrivalUpdate } from '../tools/js/arrivals-data.js';
+
+test('深夜の最終更新と経過時間は再確認時刻、対象日は前日のまま', () => {
+  const data = { updatedAt:'2026-12-27T23:45:43+09:00', overnightUpdatedAt:'2026-12-28T04:31:12+09:00' };
+  const footer = { classList: { toggle(_, value) {footer.stale = value;} } };
+  const now = Date.parse('2026-12-28T04:40:00+09:00');
+  renderUpdatedAt(footer,data,now);
+  assert.equal(dataDayOf(data),'2026-12-27');
+  assert.match(footer.innerHTML,/最終更新.*04:31.*8分前/);
+  assert.doesNotMatch(footer.innerHTML,/23:45|データが古い/);
+  assert.equal(footer.stale,false);
+  renderUpdatedAt(footer,data,now+15*60000);
+  assert.equal(footer.stale,true);
+});
+
+test('日中と無効な深夜確認時刻は時刻表の更新を使用', () => {
+  const updatedAt = '2026-12-28T05:15:08+09:00';
+  for (const overnightUpdatedAt of [undefined, 'invalid', '2026-12-28T04:45:00+09:00']) {
+    assert.equal(latestArrivalUpdate({updatedAt,overnightUpdatedAt}),updatedAt);
+  }
+});

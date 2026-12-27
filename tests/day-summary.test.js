@@ -50,3 +50,14 @@ test('早く着いた便は遅れではない', () => {
   assert.equal(s.delayed15, 0);
   assert.equal(s.maxDelay, 0);
 });
+
+test('深夜に確定したANAの実績は00時台表記でも前日分の遅延に含める', () => {
+  const summary = buildSummary({flights:[
+    f({flightNumber:'NH082',scheduledTime:'22:10',estimatedTime:'24:29',actualTime:'00:32',overnightActual:true}),
+    f({flightNumber:'NH4744',scheduledTime:'23:30',estimatedTime:'26:10',actualTime:'02:37',overnightActual:true}),
+    f({scheduledTime:'00:25',actualTime:'00:28'}),
+  ]});
+  assert.equal(summary.delayed30,2);
+  assert.equal(summary.maxDelay,187);
+  assert.deepEqual(summary.overnightFlights.map(x=>x.delayMin),[142,187]);
+});

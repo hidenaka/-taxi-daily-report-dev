@@ -13,10 +13,10 @@ name: Snapshot arrivals (daily)
 
 on:
   schedule:
-    # 23:55 JST … その日の arrivals を切り出す（更新は 23:45 が最後）
+    # 23:55 JST: capture the evening schedule.
     - cron: '55 14 * * *'
-    # 0:10〜3:00 JST の20分おき … 終了掲示が出た時刻を捕まえる
-    - cron: '*/20 15-18 * * *'
+    # 00:00-04:40 JST: capture late arrivals before the 05:00 switch.
+    - cron: '*/20 15-19 * * *'
   workflow_dispatch:
 
 permissions:

@@ -902,10 +902,7 @@ export function buildLaneNoticeMap(lateFlights) {
 // =============================================================================
 // 日付切り替え
 //
-// arrivals.json は1日ぶんの上書きで、更新は毎日 23:45 JST が最後。0時を過ぎても
-// 中身は前日のまま来る。それを「今日」として扱うと、前日の早朝便が「これから来る便」
-// に見えてしまう。ここでは「そのデータが何日ぶんか」を updatedAt から決め、
-// 実際の今日とずれているかを判定して、画面に出せるようにする。
+// updatedAt は時刻表の営業日を保持する。深夜の再確認時刻は表示・鮮度判定だけに使う。
 // 過去日は tools/data/arrivals-days/<date>.json に日1本で残してある。
 // =============================================================================
 
@@ -915,6 +912,11 @@ const DOW_JA = ['日', '月', '火', '水', '木', '金', '土'];
 function jstDayString(date) {
   const t = new Date(date.getTime() + 9 * 3600 * 1000);
   return t.toISOString().slice(0, 10);
+}
+
+export function latestArrivalUpdate(data) {
+  const { updatedAt, overnightUpdatedAt } = data ?? {};
+  return Date.parse(overnightUpdatedAt) > Date.parse(updatedAt) ? overnightUpdatedAt : updatedAt;
 }
 
 // そのデータが何日ぶんか。updatedAt は +09:00 付きなので先頭10文字がそのまま JST の日付。

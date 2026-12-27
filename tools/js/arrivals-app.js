@@ -1,5 +1,5 @@
-import { loadArrivals, loadPoolNotice, filterByTerminals, filterByTimeWindow, filterByLane, aggregateHeatmapClient, summarizeFlights, detectTopics, buildDelayLaneGuide, sortFlightsByTime, listOriginOptions, buildNoribaActivity, detectArrivalGap, applyLiveNotices, buildLaneNoticeMap, loadLanePatterns, applyLaneActuals, splitOvernight, loadArrivalDays, loadArrivalsForDay, resolveViewDay, shiftDay, formatDayLabel, dataDayOf, dayNavRange } from './arrivals-data.js';
-import { renderHeatmap, renderFlightList, renderUpdatedAt, renderSummary, renderLegend, renderDelayLaneGuide, renderWeatherBanner, renderPoolNotice, renderNoribaActivity, renderArrivalGap, renderCarriedOver, renderDaySummary } from './arrivals-render.js';
+import { loadArrivals, loadPoolNotice, filterByTerminals, filterByTimeWindow, filterByLane, aggregateHeatmapClient, summarizeFlights, detectTopics, buildDelayLaneGuide, sortFlightsByTime, listOriginOptions, buildNoribaActivity, detectArrivalGap, applyLiveNotices, buildLaneNoticeMap, loadLanePatterns, applyLaneActuals, splitOvernight, loadArrivalDays, loadArrivalsForDay, resolveViewDay, shiftDay, formatDayLabel, latestArrivalUpdate, dataDayOf, dayNavRange } from './arrivals-data.js';
+import { renderHeatmap, renderFlightList, arrivalClock, renderUpdatedAt, renderSummary, renderLegend, renderDelayLaneGuide, renderWeatherBanner, renderPoolNotice, renderNoribaActivity, renderArrivalGap, renderCarriedOver, renderDaySummary } from './arrivals-render.js';
 import { initForecastSection, loadAdvanceForecast } from './forecast-section.js';
 import { initPoolStatusSection, initForecastSectionToggle, loadPoolStatus } from './pool-status-section.js';
 import { initStandFlow, setStandFlowFlights } from './stand-flow.js';
@@ -82,15 +82,16 @@ function renderDayBar() {
   if (state.isLive && !state.isToday) {
     // 0時を過ぎたが今日ぶんがまだ配信されていない状態。ここを黙っていると
     // 前日の早朝便が「これから来る便」に見えてしまう。
-    const checked = state.arrivals.overnightUpdatedAt;
-    note.textContent = checked ? `前日分の深夜便を${checked.slice(11,16)}に確認` : '前日の時刻表と現地案内を表示中';
+    const latest = latestArrivalUpdate(state.arrivals);
+    const checked = latest && latest === state.arrivals.overnightUpdatedAt;
+    note.textContent = checked ? `前日分の深夜便を${arrivalClock(latest)}に確認` : '前日の時刻表と現地案内を表示中';
     note.classList.add('warn');
   } else if (!state.isLive) {
     note.textContent = 'この日の記録（乗り場の状況・予測は出ません）';
     note.classList.remove('warn');
   } else {
-    const u = state.arrivals?.updatedAt;
-    note.textContent = u ? `${new Date(u).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })} 時点` : '';
+    const u = latestArrivalUpdate(state.arrivals);
+    note.textContent = u ? `${arrivalClock(u)} 時点` : '';
     note.classList.remove('warn');
   }
 
@@ -151,11 +152,7 @@ function render() {
     renderSummary(document.getElementById('summary'), summary);
     renderHeatmap(document.getElementById('heatmap'), bins);
     renderFlightList(document.getElementById('flight-list'), sortFlightsByTime(flightsToShow));
-    renderUpdatedAt(
-      document.getElementById('arrivals-footer'),
-      state.arrivals.updatedAt,
-      state.arrivals.stats?.unknownAircraft
-    );
+    renderUpdatedAt(document.getElementById('arrivals-footer'), state.arrivals);
     document.querySelectorAll('.terminal-tab').forEach(el => {
       el.classList.toggle('is-active', el.dataset.terminal === state.tab);
     });
@@ -174,7 +171,7 @@ function render() {
   renderNoribaActivity(
     document.getElementById('noriba-cards-section'),
     noribaActs,
-    { updatedLabel: (state.arrivals && state.arrivals.updatedAt) ? new Date(state.arrivals.updatedAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '' }
+    { updatedLabel: arrivalClock(latestArrivalUpdate(state.arrivals)) }
   );
   // 乗り場の動き: 号ごとの「これから来る座席数」に、号の上書き済みの便を使う。
   setStandFlowFlights(state.arrivals.flights.filter(f => !f.previousService));
@@ -204,11 +201,7 @@ function render() {
   renderSummary(document.getElementById('summary'), summary);
   renderHeatmap(document.getElementById('heatmap'), bins);
   renderFlightList(document.getElementById('flight-list'), sortFlightsByTime(flightsToShow));
-  renderUpdatedAt(
-    document.getElementById('arrivals-footer'),
-    state.arrivals.updatedAt,
-    state.arrivals.stats.unknownAircraft
-  );
+  renderUpdatedAt(document.getElementById('arrivals-footer'), state.arrivals);
   document.querySelectorAll('.terminal-tab').forEach(el => {
     el.classList.toggle('is-active', el.dataset.terminal === state.tab);
   });
