@@ -27,6 +27,11 @@ export function normalizeArrivals(data, now = new Date()) {
     const priorArrival = f.actualTime && crossesMidnight(f, t) && day && !f.overnightActual;
     const observed = !priorArrival && data.noticePassengers?.[f.flightNumber];
     applyPassengerEstimate(f, priorArrival ? shiftDay(day, -1) : day, observed);
+    if (isLaneNo(observed?.stall) && f.status !== '欠航') {
+      f.poolLaneModel = f.poolLane;
+      f.poolLane = observed.stall;
+      f.laneSource = 'notice';
+    }
     if (expired || priorArrival) {
       f.previousService = true;
     } else if (previous && !crossesMidnight(f, t)) f.previousService = true;
@@ -816,6 +821,7 @@ export function collectNoticePassengers(data, notice, saved = {}) {
     if (old && ((!old.paxApprox && paxApprox) || (old.paxApprox === paxApprox
       && Date.parse(old.updatedAt) >= Date.parse(notice.updatedAt)))) continue;
     result[key] = { pax: nf.pax, paxApprox, updatedAt: notice.updatedAt };
+    if (isLaneNo(nf.stall)) result[key].stall = nf.stall;
   }
   return result;
 }

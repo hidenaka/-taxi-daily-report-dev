@@ -55,6 +55,7 @@ test('履歴には人数だけを保存。概算で確度を落とさず、到�
   const saved=collectNoticePassengers(a,notice());
   a.noticePassengers=collectNoticePassengers(a,notice(true),saved);
   normalizeArrivals(a,at);
+  assert.equal(f.poolLane,4);
   assert.deepEqual([f.estimatedPax,f.actualTime,f.status,f.noticePending],[108,'02:37','到着',undefined]);
   assert.deepEqual(collectNoticePassengers(data([f],'2026-12-28'),notice()),{});
 });

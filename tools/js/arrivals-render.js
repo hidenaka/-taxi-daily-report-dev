@@ -413,17 +413,18 @@ export function arrivalClock(iso) {
   return time.toLocaleTimeString('ja-JP', { timeZone:'Asia/Tokyo', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
 }
 
-export function renderUpdatedAt(container, data, now = Date.now()) {
+export function renderUpdatedAt(container, data, now = Date.now(), archived = false) {
   const latest = latestArrivalUpdate(data);
   const age = Math.max(0, Math.floor((now - Date.parse(latest)) / 60000));
-  const stale = !Number.isFinite(age) || age > 10;
+  const stale = !archived && (!Number.isFinite(age) || age > 10);
   const totalUnknownAircraft = data.stats?.unknownAircraft ?? 0;
   const label = latest && latest === data.overnightUpdatedAt ? '（深夜便）' : '';
-  const elapsed = Number.isFinite(age) ? `（${age}分前）` : '';
+  const elapsed = !archived && Number.isFinite(age) ? `（${age}分前）` : '';
   container.innerHTML = `
-    <span class="updated">最終更新${label} ${arrivalClock(latest)}${elapsed}${stale ? ' ⚠ データが古い' : ''}</span>
+    <span class="updated">${archived ? '履歴の最終更新' : '最終更新'}${label} ${arrivalClock(latest)}${elapsed}${stale ? ' ⚠ データが古い' : ''}</span>
     <span class="unknown-stat">${totalUnknownAircraft > 0 ? `機材不明: ${totalUnknownAircraft}便` : ''}</span>
     <span class="source">データ出典　ODPT / 羽田空港 / 国交省統計</span>
+    <span class="source">人数は現地掲示を優先。予約率は各社の集計で、便ごとの実績ではありません。</span>
   `;
   container.classList.toggle('is-stale', stale);
 }

@@ -152,7 +152,7 @@ function render() {
     renderSummary(document.getElementById('summary'), summary);
     renderHeatmap(document.getElementById('heatmap'), bins);
     renderFlightList(document.getElementById('flight-list'), sortFlightsByTime(flightsToShow));
-    renderUpdatedAt(document.getElementById('arrivals-footer'), state.arrivals);
+    renderUpdatedAt(document.getElementById('arrivals-footer'), state.arrivals, Date.now(), true);
     document.querySelectorAll('.terminal-tab').forEach(el => {
       el.classList.toggle('is-active', el.dataset.terminal === state.tab);
     });
