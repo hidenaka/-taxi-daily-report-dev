@@ -2,7 +2,7 @@ name: Haneda domestic supplement
 on:
   push:
     branches: [main]
-    paths: ['tools/data/arrivals.json']
+    paths: ['tools/data/arrivals.json', '.github/workflows/haneda-sky.yml']
   schedule:
     - cron: '7,27,47 0-14,20-23 * * *'
   workflow_dispatch:
@@ -11,13 +11,13 @@ permissions:
 concurrency: haneda-sky
 jobs:
   refresh:
-    if: github.repository == 'hidenaka/-taxi-daily-report-dev'
+    if: github.repository == 'hidenaka/taxi-daily-report'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: |
           set -eu
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ -f tools/data/haneda-sky.json ]; then
             if node -e "const age = Date.now() - Date.parse(require('./tools/data/haneda-sky.json').updatedAt); process.exit(age >= 0 && age < 1800000 ? 0 : 1)"; then
               exit 0
             fi

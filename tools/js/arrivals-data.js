@@ -6,7 +6,14 @@ export async function loadArrivals() {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = await res.json();
   try {
-    const sky = await fetch('./data/haneda-sky.json', {cache:'no-store', signal:AbortSignal.timeout(2500)});
+    // 開発画面も本番で一度だけ収集した補完データを使う。
+    const preview = globalThis.location?.pathname?.startsWith('/-taxi-daily-report-dev/');
+    const url = preview
+      ? 'https://raw.githubusercontent.com/hidenaka/taxi-daily-report/main/tools/data/haneda-sky.json'
+      : './data/haneda-sky.json';
+    const opts = {cache:'no-store', signal:AbortSignal.timeout(2500)};
+    let sky = await fetch(url, opts);
+    if (preview && sky.status === 404) sky = await fetch('./data/haneda-sky.json', opts);
     if (sky.ok) mergeSky(data, await sky.json());
   } catch { /* 補完停止時もODPTは表示する */ }
   return normalizeArrivals(data);

@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   capture:
-    if: github.repository == 'hidenaka/-taxi-daily-report-dev' && github.ref == 'refs/heads/main'
+    if: github.repository == 'hidenaka/taxi-daily-report' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       TZ: Asia/Tokyo

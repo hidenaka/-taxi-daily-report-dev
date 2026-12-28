@@ -21,6 +21,15 @@ jobs:
           token: ${{ secrets.PROD_DEPLOY_TOKEN }}
           path: prod
           
+      - name: Seed the production archive once without rewriting history
+        working-directory: prod
+        run: |
+          set -euo pipefail
+          if [[ -z "$(git ls-remote --heads origin refs/heads/pax-history)" ]]; then
+            git fetch https://github.com/hidenaka/-taxi-daily-report-dev.git refs/heads/pax-history
+            git push origin FETCH_HEAD:refs/heads/pax-history
+          fi
+
       - name: Copy files to prod
         run: |
           rsync -av --delete \
@@ -32,16 +41,32 @@ jobs:
             --exclude='.DS_Store' \
             --exclude='node_modules/' \
             --exclude='CNAME' \
+            --exclude='tools/data/arrivals.json' \
+            --exclude='tools/data/pool-notice.json' \
+            --exclude='tools/data/haneda-sky.json' \
             --exclude='tools/data/jartic-traffic.json' \
             dev/ prod/
           # 交通量API の国道の交通量は本番に出さない。前の本番反映で写った分も消す
           rm -f prod/tools/data/jartic-traffic.json
+
+      - name: Install only the production passenger jobs
+        run: |
+          mkdir -p prod/.github/scripts prod/.github/workflows
+          cp dev/.github/scripts/pax-history.mjs prod/.github/scripts/
+          cp dev/.github/workflows/{pax-history,haneda-sky}.yml prod/.github/workflows/
+          if [ ! -f prod/tools/data/haneda-sky.json ]; then
+            cp dev/tools/data/haneda-sky.json prod/tools/data/
+          fi
 
       - name: Cache-bust local JS (prevent stale-import skew)
         # Prevent stale ESM imports when HTML updates before cached JS expires.
         # scripts/ is excluded from rsync, so this runs from the dev checkout.
         # On failure, the job stops and production keeps the previous version.
         run: node dev/scripts/cache-bust.mjs prod "${{ github.sha }}"
+
+      - name: Check production passenger calculation
+        working-directory: prod
+        run: TZ=Asia/Tokyo node --test tests/arrivals-pax.test.js tests/arrivals-history.test.js
 
       - name: Commit and push to prod
         working-directory: prod
