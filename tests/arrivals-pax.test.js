@@ -77,3 +77,31 @@ test('国内仕様と国際仕様を分離し、再適用しても人数が変�
     assert.deepEqual(fs.map(f=>f.estimatedPax),[358,243,240,179]);
   }
 });
+
+test('到着前の各社便に運航会社・出発地に合う推定を表示し乗り場は維持',()=>{
+  const cases = [
+    ['NH3872','KKJ','32S',162],['NH3822','KIX','320',150],
+    ['NH2452','KMI','73S',176,113],['NH2456','KMI','73L',174,112],
+    ['BC514','OKA',null,177,121],['NH082','CTS','773',514,394],
+    ['JL011','DFW','351',239,175],['JL080','PVG','73H',144,105],
+    ['JL038','SIN','76W',199,145],['NH101','IAD',null,200,164],
+    ['JL530','CTS','763',257,171],['JL032','BKK','789',217,159],
+  ];
+  for(const [number,from,aircraftCode,seats,pax] of cases){
+    const f=flight(number,{from,aircraftCode,seatCount:aircraftCode==='789'?246:200,poolLane:3,terminal:'T2',estimatedPax:null});
+    normalizeArrivals(data([f],'2026-12-28'),at);
+    assert.deepEqual([f.poolLane,f.terminal,f.isInternational],[3,'T2',false]);
+    assert.equal(f.seatCount,seats,number);
+    assert.equal(f.estimatedPax,pax??Math.round(seats*f.loadFactor),number);
+    assert.match(renderPassengerLine(f),/推定搭乗 [0-9]+人/);
+    if(number==='JL530') assert.match(renderPassengerLine(f),/252〜261席/);
+  }
+});
+test('特定期間後は月別、既存の座席仕様と掲示人数があれば優先',()=>{
+  const f=flight('BC514',{from:'OKA',seatCount:null});
+  const j=flight('JL530',{aircraftCode:'763',seatCount:252});
+  const d=data([f,j],'2027-01-04');
+  d.noticePassengers={JL530:{pax:242,paxApprox:false}};
+  normalizeArrivals(d,at);
+  assert.deepEqual([f.estimatedPax,j.seatCount,j.estimatedPax],[140,252,242]);
+});

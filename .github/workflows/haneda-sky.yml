@@ -1,5 +1,8 @@
 name: Haneda domestic supplement
 on:
+  push:
+    branches: [main]
+    paths: ['tools/data/arrivals.json']
   schedule:
     - cron: '7,27,47 0-14,20-23 * * *'
   workflow_dispatch:
@@ -14,6 +17,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           set -eu
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            if node -e "const age = Date.now() - Date.parse(require('./tools/data/haneda-sky.json').updatedAt); process.exit(age >= 0 && age < 1800000 ? 0 : 1)"; then
+              exit 0
+            fi
+          fi
           day=$(TZ=Asia/Tokyo date +%Y%m%d)
           curl -fsS --max-time 25 --retry 1 -H 'Content-Type: application/json' \
             -d "{\"flightType\":1,\"arrivalType\":2,\"searchDt\":\"$day\",\"airportCodes\":[],\"airlineCodes\":[],\"flightNumber\":\"\",\"status\":[]}" \

@@ -336,7 +336,8 @@ export function renderStaleBanner(container, classification) {
 export function renderPassengerLine(f) {
   if (f.status === '欠航') return '搭乗見込みなし';
   if (!Number.isFinite(f.estimatedPax)) return '<span class="pax-est">搭乗人数 推定不可</span>';
-  const seats = f.seatCount > 0 ? `／${f.seatCount}席` : '';
+  const seats = f.paxSeatRange ? '／' + f.paxSeatRange.map(Number).join('〜') + '席'
+    : f.seatCount > 0 ? `／${f.seatCount}席` : '';
   const pct = Number.isFinite(f.loadFactor) ? (100 * f.loadFactor).toFixed(1) + '%' : '';
   if (f.paxSource === 'notice') {
     const ratio = pct ? ` ・ 参考 ${pct}` : '';

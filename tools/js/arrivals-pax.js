@@ -7,6 +7,10 @@ const peak = {
   jal: [58.8,69.9,63.0,66.6,79.3,79.4,72.7,65.4,75.7,80.3],
   jalIntl: [76.0,76.7,74.3,73.1,74.7,78.0,71.8,72.7,82.3,85.2],
   airdo: [70.2,88.2,84.8,85.0,93.8,93.4,90.3,86.0,90.9,91.4],
+  // https://www.solaseedair.jp/corporate/assets/mediafile/press20261218.pdf
+  solaseed: [54.3,67.7,61.8,64.1,78.6,83.9,80.0,75.3,80.2,85.3],
+  // https://www.skymark.co.jp/ja/company/press/pdf/__icsFiles/afieldfile/2026/12/18/press_1218_2.pdf
+  sky: [64.0,68.2,66.3,68.3,72.6,73.6,67.6,65.2,78.5,86.6],
   ana: 76.7, anaIntl: 82.0
 };
 
@@ -16,16 +20,20 @@ export function operatingNumber(number) {
     ({47:'HD',38:'7G',24:'6J'})[group] + Number(digits));
 }
 
-function booking(f, day) {
+function booking(f, day, international) {
   if (!day || day < peak.first || day > peak.last) return null;
   const i = (Date.parse(day) - Date.parse(peak.first)) / 86400000;
   if (!Number.isInteger(i)) return null;
   const code = operatingNumber(f.flightNumber);
-  if (/^HD\d+$/.test(code) && !f.isInternational && /^(CTS|AKJ|HKD|MMB|OBO|KUH)$/.test(f.from))
+  if (!international && /^6J\d+$/.test(code) && /^(KMI|KMJ|KOJ|NGS|OIT|OKA)$/.test(f.from))
+    return [peak.solaseed[i], 'ソラシド 上り・日別'];
+  if (!international && /^BC\d*[02468]$/.test(code))
+    return [peak.sky[i], 'スカイマーク 上り・日別'];
+  if (/^HD\d+$/.test(code) && !international && /^(CTS|AKJ|HKD|MMB|OBO|KUH)$/.test(f.from))
     return [peak.airdo[i], 'AIRDO 北海道発・日別'];
-  if (/^JL\d+$/.test(code)) return f.isInternational
+  if (/^JL\d+$/.test(code)) return international
     ? [peak.jalIntl[i], 'JAL 日本着・日別'] : [peak.jal[i], 'JAL 国内上り・日別'];
-  if (/^NH\d+$/.test(code)) return f.isInternational
+  if (/^NH\d+$/.test(code)) return international
     ? [peak.anaIntl, 'ANA 国際・期間平均'] : [peak.ana, 'ANA 国内・期間平均'];
   return null;
 }
@@ -44,15 +52,26 @@ function setPassengers(f, n) {
 
 export function applyPassengerEstimate(f, day, observed) {
   if (f.status === '欠航') return;
-  const op = operatingNumber(f.flightNumber)?.match(/^(NH|JL|HD)\d+$/)?.[1];
-  const route = Object.hasOwn(monthly2025, f.from) && !f.isInternational;
-  const seats = f.isInternational
-    ? (op === 'JL' && f.aircraftCode === '351' ? 239 : null)
+  const op = operatingNumber(f.flightNumber)?.match(/^(NH|JL|HD|6J|7G|BC)\d+$/)?.[1];
+  // 乗り場区分を変更せず、人数計算だけ海外発の機材・予約率を使う。
+  const international = f.isInternational || overseas.has(f.from);
+  const route = Object.hasOwn(monthly2025, f.from) && !international;
+  let seats = international
+    ? (op === 'JL' ? jalInternational[f.aircraftCode] : null)
     : (route ? domesticSeats[op]?.[f.aircraftCode] : null);
+  if (op === 'BC' && route) seats = 177;
+  // 複数仕様で配信座席が公表範囲外なら、最大の座席誤差を抑える中点を使う。
+  // 実在する仕様が判明している場合はその値を維持。
+  const range = op === 'JL' && (international && f.aircraftCode === '789' ? [195,239]
+    : route && f.aircraftCode === '763' ? [252,261] : null);
+  if (range && !(f.seatCount >= range[0] && f.seatCount <= range[1])) {
+    f.paxSeatRange = range;
+    seats = Math.round((range[0]+range[1])/2);
+  }
   if (Number.isInteger(seats)) f.seatCount = seats;
   if (observed) return setNoticePassengers(f, observed);
   if (f.paxSource === 'notice' || !(f.seatCount > 0)) return;
-  const b = booking(f, day);
+  const b = booking(f, day, international);
   if (!b?.[0]) {
     // 年報公開翌月から適用。季節運航の欠測月は配信値を保持。
     const rate = route && day >= '2026-07-01' && monthly2025[f.from][Number(day.slice(5,7))-1];
@@ -61,7 +80,7 @@ export function applyPassengerEstimate(f, day, observed) {
       f.loadFactorSource = 'route';
       f.paxSource = 'mlit2025';
     }
-    if ((rate || seats) && f.loadFactor > 0) setPassengers(f, Math.round(f.seatCount * f.loadFactor));
+    if ((rate || seats || !Number.isFinite(f.estimatedPax)) && f.loadFactor > 0 && f.loadFactor <= 1) setPassengers(f, Math.round(f.seatCount * f.loadFactor));
     return;
   }
   f.bookingScope = b[1];
@@ -95,10 +114,18 @@ export function passengerNotice(nf, notice) {
   return { ...nf, paxApprox: !m || Number(m[2]) !== nf.pax || !!(m[1] || m[3]) };
 }
 
-// 運航会社別の国内仕様。国際仕様との混同を避ける。
+// 羽田配信で確認した海外出発空港。未知の空港は既存の区分を尊重。
+const overseas = new Set('SFO JFK ORD DFW LAX DEL BKK SIN LHR CDG HEL SGN HNL MNL PEK DLC HKG SYD PVG SHA CAN GMP TSA CGK FRA IAD IAH IST KUL MUC SEA SZX TAO YVR'.split(' '));
+// https://www.jal.co.jp/jp/ja/aircraft/conf/763.html および 737, 351, 789
+const jalInternational = {'351':239,'76W':199,'73H':144,'77W':244};
+// https://www.ana.co.jp/ja/jp/guide/prepare/seatmap/domestic/code/
+// https://www.starflyer.jp/inboard/seat/
+// https://www.solaseedair.jp/service/inflight/seatmap.html
 const domesticSeats = {
-  NH: {'78K':429, '78P':335, '78G':375, '722':392},
+  NH: {'773':514, '78K':429, '78P':335, '78G':375, '722':392},
   JL: {'788':291, '73H':165},
+  '7G': {'32S':162, '320':150},
+  '6J': {'73L':174, '73S':176},
   HD: {'763':288, '73D':144}
 };
 
