@@ -49,11 +49,10 @@ jobs:
           # 交通量API の国道の交通量は本番に出さない。前の本番反映で写った分も消す
           rm -f prod/tools/data/jartic-traffic.json
 
-      - name: Install only the production passenger jobs
+      - name: Install the production passenger collector
         run: |
-          mkdir -p prod/.github/scripts prod/.github/workflows
+          mkdir -p prod/.github/scripts
           cp dev/.github/scripts/pax-history.mjs prod/.github/scripts/
-          cp dev/.github/workflows/{pax-history,haneda-sky}.yml prod/.github/workflows/
           if [ ! -f prod/tools/data/haneda-sky.json ]; then
             cp dev/tools/data/haneda-sky.json prod/tools/data/
           fi

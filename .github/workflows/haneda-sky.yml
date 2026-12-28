@@ -7,16 +7,22 @@ on:
     - cron: '7,27,47 0-14,20-23 * * *'
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency: haneda-sky
 jobs:
   refresh:
-    if: github.repository == 'hidenaka/taxi-daily-report'
+    if: github.repository == 'hidenaka/-taxi-daily-report-dev' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
+      # Dev is only the trigger. Execute tracked production code against production data.
       - uses: actions/checkout@v4
+        with:
+          repository: hidenaka/taxi-daily-report
+          ref: main
+          token: ${{ secrets.PROD_DEPLOY_TOKEN }}
       - run: |
           set -eu
+          test -f .github/scripts/pax-history.mjs || exit 0
           if [ "$GITHUB_EVENT_NAME" = push ] && [ -f tools/data/haneda-sky.json ]; then
             if node -e "const age = Date.now() - Date.parse(require('./tools/data/haneda-sky.json').updatedAt); process.exit(age >= 0 && age < 1800000 ? 0 : 1)"; then
               exit 0

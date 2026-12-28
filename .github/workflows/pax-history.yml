@@ -10,24 +10,33 @@ on:
       - 'tools/js/arrivals-data.js'
       - '.github/scripts/pax-history.mjs'
       - '.github/workflows/pax-history.yml'
+  schedule:
+    - cron: '14,44 * * * *'
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: pax-history
   cancel-in-progress: false
 jobs:
   capture:
-    if: github.repository == 'hidenaka/taxi-daily-report' && github.ref == 'refs/heads/main'
+    if: github.repository == 'hidenaka/-taxi-daily-report-dev' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       TZ: Asia/Tokyo
     steps:
+      # Dev is only the trigger. Execute tracked production code against production data.
       - uses: actions/checkout@v4
+        with:
+          repository: hidenaka/taxi-daily-report
+          ref: main
+          token: ${{ secrets.PROD_DEPLOY_TOKEN }}
       - name: Append public flight metrics to isolated history
         shell: bash
         run: |
           set -euo pipefail
+          test -f .github/scripts/pax-history.mjs || exit 0
+          export GITHUB_SHA=$(git rev-parse HEAD)
           day=$(node -p "require('./tools/data/arrivals.json').updatedAt.slice(0,10)")
           [[ "$day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]
           file="history/$day.jsonl"
