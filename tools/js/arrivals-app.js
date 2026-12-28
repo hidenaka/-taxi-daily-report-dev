@@ -1,4 +1,5 @@
-import { loadArrivals, loadPoolNotice, filterByTerminals, filterByTimeWindow, filterByLane, aggregateHeatmapClient, summarizeFlights, detectTopics, buildDelayLaneGuide, sortFlightsByTime, listOriginOptions, buildNoribaActivity, detectArrivalGap, applyLiveNotices, buildLaneNoticeMap, loadLanePatterns, applyLaneActuals, splitOvernight, loadArrivalDays, loadArrivalsForDay, resolveViewDay, shiftDay, formatDayLabel, latestArrivalUpdate, dataDayOf, dayNavRange } from './arrivals-data.js';
+import { setupFlightTracker, renderFlightTracker } from './flight-tracker.js';
+import { restorePassengerHistory, loadArrivals, loadPoolNotice, filterByTerminals, filterByTimeWindow, filterByLane, aggregateHeatmapClient, summarizeFlights, detectTopics, buildDelayLaneGuide, sortFlightsByTime, listOriginOptions, buildNoribaActivity, detectArrivalGap, applyLiveNotices, buildLaneNoticeMap, loadLanePatterns, applyLaneActuals, splitOvernight, loadArrivalDays, loadArrivalsForDay, resolveViewDay, shiftDay, formatDayLabel, latestArrivalUpdate, dataDayOf, dayNavRange } from './arrivals-data.js';
 import { renderHeatmap, renderFlightList, arrivalClock, renderUpdatedAt, renderSummary, renderLegend, renderDelayLaneGuide, renderWeatherBanner, renderPoolNotice, renderNoribaActivity, renderArrivalGap, renderCarriedOver, renderDaySummary } from './arrivals-render.js';
 import { initForecastSection, loadAdvanceForecast } from './forecast-section.js';
 import { initPoolStatusSection, initForecastSectionToggle, loadPoolStatus } from './pool-status-section.js';
@@ -44,8 +45,9 @@ async function refresh() {
 
     // 現地掲示・列パターン・予測・プール現況は「いま」の情報。
     // 過去の日を見ているときに重ねると、その日の記録に今の状況が混ざるので付けない。
+    const board = await loadPoolNotice();
     if (state.isLive) {
-      state.poolNotice = await loadPoolNotice();
+      state.poolNotice = board;
       // 現地掲示(lateFlights)の実数で深夜遅延便の人数・号を上書き(現地確定が正)
       state.noticeFresh = applyLiveNotices(state.arrivals.flights, state.poolNotice, new Date(), state.viewDay);
       // 過去の掲示から学習した「実際に着いた号」を付ける(今夜の掲示がある便は上書きしない)
@@ -58,6 +60,7 @@ async function refresh() {
       state.forecast = null;
       state.poolStatus = null;
     }
+    restorePassengerHistory(state.arrivals, board);
     // 成功時はエラーバナーを隠す。一時的な 404 で出たメッセージが残らないように。
     if (errorEl) { errorEl.textContent = ''; errorEl.hidden = true; }
     render();
@@ -112,6 +115,7 @@ async function goDay(delta) {
 
 function render() {
   renderDayBar();
+  renderFlightTracker(state.arrivals, state.isLive);
   const terminals = TAB_TERMINALS[state.tab] ?? ['T1'];
   const all = filterByTerminals(state.arrivals, terminals);
   // 過去の日はその日の全便を出す。「直近3時間」は"いま"を基準にした窓なので、
@@ -351,6 +355,7 @@ function setupNoribaWindow() {
 }
 
 renderLegend(document.getElementById('legend'));
+setupFlightTracker();
 setupTerminalTabs();
 setupReload();
 setupDayNav();

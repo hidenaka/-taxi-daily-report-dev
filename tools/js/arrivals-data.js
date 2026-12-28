@@ -25,6 +25,7 @@ export function normalizeArrivals(data, now = new Date()) {
     // 23時台に取得済みの「翌0時到着実績」は、その前の運航日の同名便。
     // 深夜の再照会で得た実績だけが、元の時刻表の翌日に属する。
     const priorArrival = f.actualTime && crossesMidnight(f, t) && day && !f.overnightActual;
+    if (priorArrival) f.priorArrival = true;
     const observed = !priorArrival && data.noticePassengers?.[f.flightNumber];
     applyPassengerEstimate(f, priorArrival ? shiftDay(day, -1) : day, observed);
     if (isLaneNo(observed?.stall) && f.status !== '欠航') {
@@ -786,7 +787,7 @@ export function noticeNameToFlightNumber(name) {
   return iata ? iata + String(parseInt(m[2], 10)) : null;
 }
 
-const normalizeFlightNumber = (s) => {
+export const normalizeFlightNumber = (s) => {
   const m = String(s ?? '').replace(/\s/g, '').match(/^([A-Z0-9]{2})0*(\d+)$/);
   return m ? operatingNumber(m[1] + m[2]) : null;
 };
@@ -807,7 +808,15 @@ function sameFlight(f, number, name) {
 // 履歴には人数のみを残す。到着済みの便を未着に戻さない。
 export function collectNoticePassengers(data, notice, saved = {}) {
   const result = { ...saved };
-  if (!noticeDay(notice) || noticeDay(notice) !== dataDayOf(data)) return result;
+  const day = dataDayOf(data);
+  if (!day) return result;
+  // 一時的にしか掲載されなかった便も含め、同じ運航日の変更だけを時刻順に復元。
+  for (const change of Array.isArray(notice?.flightPaxHistory) ? notice.flightPaxHistory : []) {
+    if (change.day !== day || noticeDay(change) !== day) continue;
+    const row = { updatedAt: change.updatedAt, lateFlights: { flights: [change] } };
+    Object.assign(result, collectNoticePassengers(data, row, result));
+  }
+  if (noticeDay(notice) !== day) return result;
   for (const nf of notice.lateFlights?.flights ?? []) {
     const name = String(nf.name || '').normalize('NFKC');
     const number = noticeNameToFlightNumber(name);
@@ -818,12 +827,48 @@ export function collectNoticePassengers(data, notice, saved = {}) {
     const key = candidates[0].flightNumber;
     const paxApprox = passengerNotice(nf, notice).paxApprox !== false;
     const old = result[key];
-    if (old && ((!old.paxApprox && paxApprox) || (old.paxApprox === paxApprox
-      && Date.parse(old.updatedAt) >= Date.parse(notice.updatedAt)))) continue;
-    result[key] = { pax: nf.pax, paxApprox, updatedAt: notice.updatedAt };
-    if (isLaneNo(nf.stall)) result[key].stall = nf.stall;
+    const event = { pax: nf.pax, paxApprox, updatedAt: notice.updatedAt };
+    if (isLaneNo(nf.stall)) event.stall = nf.stall;
+    const history = [];
+    const changes = [...(old?.history ?? (old ? [old] : [])), event];
+    changes.sort((a,b) => Date.parse(a.updatedAt) - Date.parse(b.updatedAt));
+    for (const change of changes) {
+      const last = history.at(-1);
+      if (last && !last.paxApprox && change.paxApprox) continue;
+      const stall = change.stall ?? last?.stall;
+      if (last && last.pax === change.pax && last.paxApprox === change.paxApprox && last.stall === stall) continue;
+      history.push(stall ? { ...change, stall } : change);
+    }
+    result[key] = { ...history.at(-1), history };
   }
   return result;
+}
+
+// 過去の掲示から未着状態や現在の乗り場を推定しない。追跡は日付＋便単位。
+export function restorePassengerHistory(data, notice) {
+  const saved = collectNoticePassengers(data, notice, data.noticePassengers);
+  // 履歴のまとめと明細で号が食い違わないよう、確認できた号を優先する。
+  if (data.summary) {
+    for (const row of [data.summary.maxDelayFlight, ...(data.summary.overnightFlights ?? [])]) {
+      const stall = saved[row?.flightNumber]?.stall;
+      if (row && isLaneNo(stall)) row.poolLane = stall;
+    }
+  }
+  const day = dataDayOf(data);
+  const previous = (Array.isArray(notice?.flightPaxHistory) ? notice.flightPaxHistory : [])
+    .filter(r => r.day < day && noticeDay(r) === r.day && r.pax > 0 && Number.isInteger(r.pax))
+    .map(r => ({ ...r, number: noticeNameToFlightNumber(r.name) }));
+  for (const f of data.flights) {
+    if (f.priorArrival || f.status === '欠航') continue;
+    const observed = saved[f.flightNumber];
+    if (observed) {
+      setNoticePassengers(f, observed);
+      if (data.summary && isLaneNo(observed.stall)) f.poolLane = observed.stall;
+    }
+    // 参考表示のみ。前日の掲示を当日の予測には使わない。
+    const last = previous.findLast(r => r.number && sameFlight(f, r.number, r.name));
+    if (last) f.lastPosted = last;
+  }
 }
 
 // 掲示にしかいない便を補う。掲示は短周期で更新されるため、古い未着情報は再利用しない。
