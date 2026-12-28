@@ -1,0 +1,54 @@
+name: Capture passenger estimates
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/data/arrivals.json'
+      - 'tools/data/haneda-sky.json'
+      - 'tools/data/pool-notice.json'
+      - 'tools/js/arrivals-pax.js'
+      - 'tools/js/arrivals-data.js'
+      - '.github/scripts/pax-history.mjs'
+      - '.github/workflows/pax-history.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: pax-history
+  cancel-in-progress: false
+jobs:
+  capture:
+    if: github.repository == 'hidenaka/-taxi-daily-report-dev' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      TZ: Asia/Tokyo
+    steps:
+      - uses: actions/checkout@v4
+      - name: Append public flight metrics to isolated history
+        shell: bash
+        run: |
+          set -euo pipefail
+          day=$(node -p "require('./tools/data/arrivals.json').updatedAt.slice(0,10)")
+          [[ "$day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]
+          file="history/$day.jsonl"
+          export PAX_MODEL=$(git rev-parse HEAD:tools/js/arrivals-pax.js HEAD:tools/js/arrivals-data.js | git hash-object --stdin)
+          export GIT_INDEX_FILE="$RUNNER_TEMP/pax-index"
+          parent=""
+          if [[ -n "$(git ls-remote --heads origin refs/heads/pax-history)" ]]; then
+            git fetch --depth=1 origin refs/heads/pax-history
+            parent=FETCH_HEAD
+            git read-tree FETCH_HEAD
+            if git ls-files --error-unmatch "$file" >/dev/null 2>&1; then
+              git checkout-index "$file"
+            fi
+          else
+            git read-tree --empty
+          fi
+          node .github/scripts/pax-history.mjs capture history
+          git add -f -- "$file"
+          tree=$(git write-tree)
+          if [[ -n "$parent" ]] && [[ "$tree" == "$(git rev-parse 'FETCH_HEAD^{tree}')" ]]; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          commit=$(git commit-tree "$tree" ${parent:+-p FETCH_HEAD} -m "Capture $day from $GITHUB_SHA")
+          git push origin "$commit:refs/heads/pax-history"
