@@ -5,6 +5,10 @@ export async function loadArrivals() {
   const res = await fetch(`./data/arrivals.json?t=${Date.now()}`, { cache: 'no-store' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = await res.json();
+  try {
+    const sky = await fetch('./data/haneda-sky.json', {cache:'no-store', signal:AbortSignal.timeout(2500)});
+    if (sky.ok) mergeSky(data, await sky.json());
+  } catch { /* 補完停止時もODPTは表示する */ }
   return normalizeArrivals(data);
 }
 
@@ -1133,4 +1137,40 @@ export function splitOvernight(flights, now = new Date()) {
   carriedOver.sort(byWhen);
   morning.sort(byTime);
   return { isOvernight: true, carriedOver, morning };
+}
+
+// 羽田公式国内到着一覧。ANA共同運航のHD・6J・7Gは追加しない。
+// https://help.skymark.co.jp/fa/answers/web/knowledge1473.html 両機種177席
+export function skySchedule(raw) {
+  const stamp = raw.date.date.replaceAll('/', '-').replace(' ', 'T') + '+09:00';
+  const origins = {'神戸':'UKB','福岡':'FUK','鹿児島':'KOJ','沖縄（那覇）':'OKA','札幌（新千歳）':'CTS','宮古（下地島）':'SHI'};
+  const flights = [];
+  const clock = /^(?:[01]\d|2[0-9]):[0-5]\d$/;
+  for (const x of raw.flightlists) {
+    const op = x.airlines?.[0];
+    const from = origins[x.area_name];
+    if (x.direction !== 'arrival' || x.flightType !== 'domestic' || op?.airline !== 'SKY'
+        || !/^BC\d+$/.test(op.flightNumber) || !from || !clock.test(x.on_time)
+        || x.date.key !== stamp.slice(0,10).replaceAll('-', '') || x.terminal?.terminal !== 'T1') continue;
+    const time = clock.test(x.change_time) ? x.change_time : null;
+    const status = x.status.category === 'canceled' ? '欠航' : x.status.category === 'arrived' ? '到着' : '不明';
+    flights.push({flightNumber:op.flightNumber, from, fromName:x.area_name, scheduledTime:x.on_time,
+      estimatedTime:time, actualTime:status === '到着' ? time : null, status});
+  }
+  return {updatedAt:stamp, flights};
+}
+
+export function mergeSky(data, extra, now = new Date()) {
+  const age = now - Date.parse(extra?.updatedAt);
+  if (!(age >= 0 && age <= 90*60000) || dataDayOf(extra) !== dataDayOf(data)
+      || !Array.isArray(extra?.flights) || !Array.isArray(data?.flights)) return;
+  const key = n => n?.replace(/^(?:SKY|BC)0*(\d+)$/, 'BC$1');
+  const seen = new Set(data.flights.map(f => key(f.flightNumber)));
+  for (const f of extra.flights) {
+    const id = key(f.flightNumber);
+    if (!/^BC\d+$/.test(id) || seen.has(id)) continue;
+    seen.add(id);
+    data.flights.push({...f, airline:'SKY', terminal:'T1', isInternational:false,
+      seatCount:177, estimatedPax:null, estimatedTaxiPax:null, source:'羽田空港', sourceUpdatedAt:extra.updatedAt});
+  }
 }
