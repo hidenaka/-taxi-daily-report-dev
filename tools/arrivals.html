@@ -67,24 +67,6 @@
     .co-fold[open] > .co-summary::before { content: "▾ "; }
     .co-fold[open] > .co-summary { color: var(--sub); }
     /* 過去日のまとめ */
-    #flight-watch { background: #111822; border: 1px solid #27384f; border-radius: 10px; margin: 10px 12px; padding: 0 12px; font-size: 14px; line-height: 1.55; }
-    #flight-watch summary { cursor: pointer; padding: 11px 0; font-weight: 700; }
-    .track-count { float: right; color: #92c5ff; font-size: 13px; }
-    #flight-watch form { display: flex; gap: 8px; }
-    #flight-watch input { min-width: 0; flex: 1; border: 1px solid #455269; background: #0a1018; color: white; padding: 8px; border-radius: 7px; font-size: 16px; }
-    #flight-watch button { font-size: 14px; font-weight: bold; border-radius: 7px; padding: 10px 12px; background: #76b6ff; color: #061628; border: 0; }
-    #flight-watch .track-pins button { background: #203952; color: #add4ff; margin: 9px 6px 0 0; }
-    #flight-watch p, #flight-watch small, #flight-watch .pax-max { color: #b3bfd1; font-size: 13px; }
-    .track-feedback, .track-flight .pax-notice { color: #ffc562; }
-    .track-flight { border-top: 1px solid #2b3748; padding: 11px 0; margin-top: 10px; }
-    .track-flight header { font-size: 15px; margin-bottom: 4px; }
-    .track-flight header b { color: #93c8ff; }
-    .track-flight header span { float: right; font-size: 13px; }
-    .track-flight ol { list-style: none; border-left: 2px solid #4c88bf; padding-left: 10px; margin: 8px 0 0; font-size: 13px; color: #ced8e6; line-height: 1.9; }
-    .track-flight time { font-variant-numeric: tabular-nums; margin-right: 4px; }
-    .track-links { border-top: 1px solid #2b3748; padding: 10px 0; }
-    .track-links a { color: #9fccff; margin-right: 12px; display: inline-block; padding: 5px 0; }
-    .track-links small { display: block; }
     .day-summary { margin: 8px 12px; padding: 10px 12px; background: #14161a; border: 1px solid #2a3038; border-radius: 8px; }
     .ds-head { font-size: 13px; font-weight: 700; color: #90caf9; margin-bottom: 8px; }
     .ds-row { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid #1f242b; font-size: 13px; flex-wrap: wrap; }
@@ -530,22 +512,6 @@
 
   <!-- 過去日を見ているときの「この日のまとめ」 -->
   <div id="day-summary" class="day-summary" hidden></div>
-
-  <details id="flight-watch">
-    <summary>便別追跡 <span class="track-count"></span></summary>
-    <form>
-      <input type="search" aria-label="追跡する便名" placeholder="ANA82、JAL530 など" autocapitalize="characters" maxlength="16" autocomplete="off" required>
-      <button type="submit">追跡する</button>
-    </form>
-    <div class="track-feedback" role="status"></div>
-    <div class="track-pins"></div>
-    <div class="track-results"></div>
-    <div class="track-links">
-      <a target="_blank" rel="noopener noreferrer" href="https://www.ana.co.jp/ja/jp/guide/reservation/domestic/vacant/">ANA 空席待ち ↗</a>
-      <a target="_blank" rel="noopener noreferrer" href="https://www.jal.co.jp/ja-jp/book-dom/airport-standby.html">JAL 空席待ち ↗</a>
-      <small>公式案内の「空席待ち人数照会」から確認できます。待ち人数は搭乗人数に含めません。</small>
-    </div>
-  </details>
 
   <div id="weather-banner" hidden></div>
 

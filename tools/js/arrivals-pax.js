@@ -49,10 +49,7 @@ export function applyPassengerEstimate(f, day, observed) {
     f.seatCount = 144;
     if (f.paxSource !== 'notice' && f.loadFactor > 0) setPassengers(f, Math.round(144 * f.loadFactor));
   }
-  if (observed) {
-    applyPassengerEstimate(f, day);
-    return setNoticePassengers(f, observed);
-  }
+  if (observed) return setNoticePassengers(f, observed);
   if (f.paxSource === 'notice') return;
   const b = booking(f, day);
   if (!b?.[0] || !(f.seatCount > 0)) return;
@@ -66,8 +63,6 @@ export function applyPassengerEstimate(f, day, observed) {
 export function setNoticePassengers(f, nf) {
   if (!Number.isInteger(nf.pax) || nf.pax <= 0 || f.status === '欠航') return;
   if (f.paxSource === 'notice' && f.paxApprox === false && nf.paxApprox !== false) return;
-  if (f.paxSource !== 'notice') f.beforeNoticePax = f.estimatedPax;
-  if (nf.history || nf.updatedAt) f.paxHistory = nf.history ?? [nf];
   setPassengers(f, nf.pax);
   f.paxSource = 'notice';
   f.paxApprox = nf.paxApprox !== false;
