@@ -18,13 +18,13 @@ test('国内と国際、ANA期間平均とJAL日別の区別、欠航と他社�
   const fs=['NH082','JL530','NH111','JL006','NH3872','NH2472','JL010'].map((n,i)=>
     flight(n,{isInternational:i===2||i===3,status:i===6?'欠航':'不明'}));
   normalizeArrivals(data(fs,'2026-12-28'),at);
-  assert.deepEqual(fs.map(f=>f.estimatedPax),[153,133,164,146,150,150,150]);
+  assert.deepEqual(fs.map(f=>f.estimatedPax),[153,133,164,146,167,167,150]);
   assert.match(renderPassengerLine(fs[0]),/ANA 国内・期間平均 予約率 76.7%/);
   assert.match(renderPassengerLine(fs[1]),/JAL 国内上り・日別 予約率 66.6%/);
   assert.doesNotMatch(renderPassengerLine(fs[6]),/150|予約率/);
 });
-test('公表期間の前後は従来の推定に戻り、翌日到着でも運航日の率を使用',()=>{
-  for(const [day,n] of [['2026-12-24',150],['2026-12-25',118],['2027-01-03',161],['2027-01-04',150]]){
+test('公表期間の前後は路線月別推定に戻り、翌日到着でも運航日の率を使用',()=>{
+  for(const [day,n] of [['2026-12-24',167],['2026-12-25',118],['2027-01-03',161],['2027-01-04',161]]){
     const f=flight('JL530',{actualTime:'01:30',overnightActual:true});
     normalizeArrivals(data([f],day),at);
     assert.equal(f.estimatedPax,n);
@@ -66,4 +66,14 @@ test('複数行掲示、便名ゼロ、具体的な人数と概算を別々に�
   n.lateFlights.flights=fs.map((_,i)=>({name:i?'JAL530札幌':'ANA84札幌',pax:150}));
   applyLiveNotices(fs,n,at);
   assert.deepEqual(fs.map(f=>f.paxApprox),[true,false]);
+});
+
+test('国内仕様と国際仕様を分離し、再適用しても人数が変わらない',()=>{
+  const fs = [flight('NH082',{aircraftCode:'78K'}), flight('JL530',{aircraftCode:'788'}),
+    flight('NH4744',{aircraftCode:'763'}), flight('JL006',{aircraftCode:'351',isInternational:true})];
+  for(let i=0;i<2;i++){
+    normalizeArrivals(data(fs,'2026-12-24'),at);
+    assert.deepEqual(fs.map(f=>f.seatCount),[429,291,288,239]);
+    assert.deepEqual(fs.map(f=>f.estimatedPax),[358,243,240,179]);
+  }
 });
