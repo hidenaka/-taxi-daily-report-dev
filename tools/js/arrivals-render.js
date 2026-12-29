@@ -343,7 +343,7 @@ export function renderPassengerLine(f) {
     const ratio = pct ? ` ・ 参考 ${pct}` : '';
     return `<span class="pax-est pax-notice">現地掲示 ${f.paxApprox ? '約' : ''}${f.estimatedPax}人</span><span class="pax-max">${seats}${ratio}</span>`;
   }
-  const basis = f.paxSource === 'booking' ? `${_esc(f.bookingScope)} 予約率 ${pct}`
+  const basis = f.paxSource === 'booking' ? `${_esc(f.bookingScope)} ${pct}をもとに推定`
     : pct ? `${f.loadFactorSource === 'route' ? '路線別' : '標準'}推定率 ${pct}` : '';
   return `<span class="pax-est">推定搭乗 ${f.estimatedPax}人</span><span class="pax-max">${seats}${basis ? '<br>' + basis : ''}</span>`;
 }
@@ -425,7 +425,7 @@ export function renderUpdatedAt(container, data, now = Date.now(), archived = fa
     <span class="updated">${archived ? '履歴の最終更新' : '最終更新'}${label} ${arrivalClock(latest)}${elapsed}${stale ? ' ⚠ データが古い' : ''}</span>
     <span class="unknown-stat">${totalUnknownAircraft > 0 ? `機材不明: ${totalUnknownAircraft}便` : ''}</span>
     <span class="source">データ出典　ODPT / 羽田空港 / 国交省統計</span>
-    <span class="source">人数は現地掲示を優先。予約率は各社の集計で、便ごとの実績ではありません。</span>
+    <span class="source">現地掲示がない便の人数は、各社の予約状況や路線別の利用実績から推定しています。</span>
   `;
   container.classList.toggle('is-stale', stale);
 }

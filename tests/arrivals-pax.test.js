@@ -19,8 +19,9 @@ test('国内と国際、ANA期間平均とJAL日別の区別、欠航と他社�
     flight(n,{isInternational:i===2||i===3,status:i===6?'欠航':'不明'}));
   normalizeArrivals(data(fs,'2026-12-28'),at);
   assert.deepEqual(fs.map(f=>f.estimatedPax),[153,133,164,146,167,167,150]);
-  assert.match(renderPassengerLine(fs[0]),/ANA 国内・期間平均 予約率 76.7%/);
-  assert.match(renderPassengerLine(fs[1]),/JAL 国内上り・日別 予約率 66.6%/);
+  assert.match(renderPassengerLine(fs[0]),/ANA 国内・期間平均 76\.7%をもとに推定/);
+  assert.match(renderPassengerLine(fs[1]),/JAL 国内上り・日別 66\.6%をもとに推定/);
+  assert.doesNotMatch(renderPassengerLine(fs[0]), /予約率/);
   assert.doesNotMatch(renderPassengerLine(fs[6]),/150|予約率/);
 });
 test('公表期間の前後は路線月別推定に戻り、翌日到着でも運航日の率を使用',()=>{
