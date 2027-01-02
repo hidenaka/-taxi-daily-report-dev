@@ -388,14 +388,19 @@
     .sf-cphoto { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; background: #111; display: block; margin-bottom: 6px; cursor: zoom-in; }
     /* スマホでは乗り場の全景を元の縦横比のまま表示する。 */
     @media (max-width: 599px), (max-height: 500px) and (pointer: coarse) {
-      .sf-grid, .sf-lanes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-      .sf-lane { flex-direction: column; margin-bottom: 0; }
-      .sf-lbody { flex: auto; }
-      .sf-lphoto, .sf-cphoto { width: 100%; aspect-ratio: 1024 / 574; }
+      .sf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sf-lphoto, .sf-cphoto { aspect-ratio: 1024 / 574; }
+      .sf-lane { display: grid; grid-template-columns: 39% minmax(0, 1fr); gap: 0 8px; }
+      .sf-lbody { display: contents; }
+      .sf-lphoto { width: 100%; grid-row: 1 / 4; align-self: center; }
+      .sf-lbody > :is(.sf-lhead, .sf-ch, .sf-chart, .sf-empty) { grid-column: 2; }
+      .sf-lbody > :not(.sf-lhead, .sf-ch, .sf-chart, .sf-empty) { grid-column: 1 / -1; }
+      .sf-lane .sf-arr { white-space: normal; }
       .sf-ph img { object-fit: contain; }
+      .sf-card .sf-badge { top: -5px; }
     }
     @media (min-width: 600px) and (max-height: 500px) and (pointer: coarse) {
-      .sf-grid, .sf-lanes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sf-lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     }
     .sf-card .sf-nums { margin: 4px 0 0; justify-content: space-between; }
     .sf-card .sf-nums div { align-items: flex-start; }
