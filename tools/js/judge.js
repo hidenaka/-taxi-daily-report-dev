@@ -29,6 +29,7 @@ export const OUTER_ROUTE_TO_GRAPH = {
 };
 
 export const OUTER_TRUNK_ROUTES = new Set([
+  'kanetsu_bijogi', 'shin_shonan',
   'tomei', 'chuo', 'kanetsu', 'tohoku', 'joban',
   'keiyo', 'tokan', 'aqua', 'tateyama',
   'third_keihin', 'yokoyoko', 'yokohane_route', 'kariba_route', 'wangan_route',
@@ -38,7 +39,7 @@ export const OUTER_TRUNK_ROUTES = new Set([
 // グラフ edge.route のうち外側高速本線のもの（区間カテゴリ分類用）
 const OUTER_GRAPH_ROUTES = new Set([
   'tomei', 'chuo', 'kanetsu', 'tohoku', 'joban', 'keiyo', 'tokan', 'aqua',
-  'tateyama', 'third_keihin', 'yokoyoko',
+  'tateyama', 'third_keihin', 'yokoyoko', 'shin_shonan', 'C3',
 ]);
 
 // 路線コード → 表示ラベル（セグメント名用）
@@ -46,9 +47,10 @@ const ROUTE_LABEL = {
   '1': '1号羽田', '2': '2号目黒', '3': '3号渋谷', '4': '4号新宿', '5': '5号池袋',
   '6': '6号向島', '6_misato': '6号三郷', '6_mukojima': '6号向島', '7': '7号小松川',
   '9': '9号深川', '10': '10号晴海', '11': '11号台場',
-  'C1': 'C1', 'C2': 'C2', 'C3': 'C3', 'B': '湾岸線', 'Y': '八重洲線',
+  'C1': 'C1', 'C2': 'C2', 'C3': '圏央道', 'B': '湾岸線', 'Y': '八重洲線',
   'K1': '横羽線', 'K2': '三ツ沢線', 'K3': '狩場線', 'K5': '大黒線', 'K6': '川崎線',
   'K7': '横浜北線', 'K7_hokusei': '横浜北西線', 'S1': '川口線',
+  S2: '埼玉新都心線', S5: '埼玉大宮線', '1_ueno': '上野線', shin_shonan: '新湘南バイパス',
   'tomei': '東名', 'chuo': '中央道', 'kanetsu': '関越道', 'tohoku': '東北道',
   'joban': '常磐道', 'keiyo': '京葉道', 'tokan': '東関東道', 'aqua': 'アクアライン',
   'tateyama': '館山道', 'third_keihin': '第三京浜', 'yokoyoko': '横浜横須賀道路',
@@ -222,20 +224,67 @@ function aggregate(segments, roundTrip) {
  *                     app.js の variant（都心経路）展開で使用。
  * @returns {{ segments, path, totals }}
  */
-export function judgeRoute({ outerRoute, entryIc, exitIc, roundTrip, pathOverride = null }, deps) {
+export function canUseRamp(ic, side) {
+  return !!ic && (ic.entry_type == null || ic.entry_type === 'both' || ic.entry_type === side + '_only');
+}
+
+// 始終点だけを制限する。経由する車が使う本線と共有キャッシュは変更しない。
+export function rampAdjacency(base, entry, exit) {
+  if (!base || (!entry.entry_neighbors && !exit.exit_neighbors && exit.id !== 'higashi_ginza')) return base;
+  const adj = new Map(base);
+  const limits = [[entry.id, entry.entry_neighbors], [exit.id, exit.exit_neighbors]];
+  // 京橋分岐から東銀座へは外回りのみ。
+  if (exit.id === 'higashi_ginza') limits.push(['kyobashi', ['takaracho', 'higashi_ginza']]);
+  for (const [id, allowed] of limits) {
+    if (!allowed) continue;
+    const edges = adj.get(id) || [];
+    for (const { to } of edges) {
+      if (!allowed.includes(to)) adj.set(to, adj.get(to).filter(e => e.to !== id));
+    }
+    adj.set(id, edges.filter(e => allowed.includes(e.to)));
+  }
+  return adj;
+}
+
+function throughPoint(adj, from, to, point) {
+  const a = shortestPath(adj, from, point).path;
+  const b = shortestPath(adj, point, to).path;
+  return a && b ? [...a, ...b.slice(1)] : null;
+}
+
+export function judgeRoute({ outerRoute, entryIc, exitIc, roundTrip, pathOverride = null, localRoad = null }, deps) {
   const { deduction, shutokoGraph, ics } = deps;
-  const adj = getAdj(shutokoGraph);
+  const adj = rampAdjacency(getAdj(shutokoGraph), entryIc, exitIc);
+  const blocked = { unavailable: true, segments: [], path: null, totals: aggregate([], roundTrip) };
+  if (!canUseRamp(entryIc, 'entry') || !canUseRamp(exitIc, 'exit')) return blocked;
+  const restricted = entryIc.entry_neighbors || exitIc.exit_neighbors;
+  const dir = deduction.directions.find(d => d.id === outerRoute);
+  const endpoints = [entryIc.id, exitIc.id];
+  const inTable = id => dir?.entries.some(e => e.ic_id === id) || dir?.baseline.ic_id === id;
+  const otherColumn = dir?.entries.some(e => e.selectableVia && endpoints.includes(e.ic_id));
+  const waypoint = outerRoute === 'kanetsu_bijogi' ? 'bijogi_jct'
+    : otherColumn && !endpoints.every(inTable)
+      ? (outerRoute === 'kanetsu' ? 'oizumi_jct' : dir.baseline.ic_id) : null;
 
   // 1. 経路（path）を決定: 明示指定 > ルート強制経由 > 通常最短
   let path = pathOverride;
-  if ((!path || path.length < 2) && adj) {
+  if (!path && waypoint && adj) path = throughPoint(adj, entryIc.id, exitIc.id, waypoint);
+  if (!waypoint && (!path || path.length < 2) && adj) {
     const via = OUTER_ROUTE_TO_GRAPH[outerRoute];
     let sp = via ? shortestPathVia(adj, shutokoGraph, entryIc.id, exitIc.id, via) : null;
-    if (!sp || !sp.path || sp.path.length < 2) {
+    if (!sp?.path || sp.path.length < 2 || new Set(sp.path).size !== sp.path.length) {
       sp = shortestPath(adj, entryIc.id, exitIc.id);
     }
     path = (sp && sp.path && sp.path.length >= 2) ? sp.path : null;
   }
+
+  if (waypoint && !path?.includes(waypoint)) return blocked;
+  if (path && new Set(path).size !== path.length) return blocked;
+  if (restricted && (!path || path.some((id, i) => i && !adj?.get(path[i-1])?.some(e => e.to === id)))) return blocked;
+  // 同一路線の逆向き利用を外環等の大回りで補わない。
+  if (restricted && entryIc.route === exitIc.route && ['S1','S5','6_misato','1_ueno'].includes(entryIc.route)
+      && path.some((id, i) => i && !adj.get(path[i-1]).some(e => e.to === id && e.route === entryIc.route))) return blocked;
+  if (exitIc.id === 'higashi_ginza' && path?.at(-3) !== 'takaracho') return blocked;
 
   // 2. segments を生成（経路の区間分割）
   let segments;
@@ -277,5 +326,12 @@ export function judgeRoute({ outerRoute, entryIc, exitIc, roundTrip, pathOverrid
     segments[segments.length - 1].pay = 'company';
   }
 
+  const extra = deduction.local_roads?.find(e => e.ic_id === localRoad && endpoints.includes(e.ic_id));
+  if (extra) {
+    const segment = { name: extra.name, route: 'local', pay: 'company', distanceKm: extra.km,
+      deductionKm: extra.km, note: extra.name + '（社内表・手動追加）', path: null };
+    if (extra.ic_id === entryIc.id) segments.unshift(segment);
+    else segments.push(segment);
+  }
   return { segments, path, totals: aggregate(segments, roundTrip) };
 }

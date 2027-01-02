@@ -1,5 +1,5 @@
 import { loadAllData } from './data-loader.js';
-import { judgeRoute } from './judge.js';
+import { judgeRoute, rampAdjacency, canUseRamp } from './judge.js';
 import { haversineKm } from './util.js';
 import { createGeoWatcher, findNearestICs, entryGivesCompanyPayDeduction } from './geo.js';
 import { buildSearchEntries, buildValueToIcIdMap } from './search.js';
@@ -99,7 +99,7 @@ function onGeoUpdate(pos) {
   refreshNearestSuggestions(pos);
 
   if (!geoState.initialEntrySet) {
-    const nearest = findNearestICs(pos, state.data.ics, { n: 1 });
+    const nearest = findNearestICs(pos, state.data.ics, { filter: ic => canUseRamp(ic, 'entry'), n: 1 });
     if (nearest.length > 0) {
       setEntryIc(nearest[0].ic.id);
       update();
@@ -112,7 +112,7 @@ function refreshNearestSuggestions(pos) {
   const wrap = document.getElementById('geo-suggest');
   const buttons = document.getElementById('geo-suggest-buttons');
   buttons.innerHTML = '';
-  const nearest = findNearestICs(pos, state.data.ics, { n: NEAREST_SUGGEST_COUNT });
+  const nearest = findNearestICs(pos, state.data.ics, { filter: ic => canUseRamp(ic, 'entry'), n: NEAREST_SUGGEST_COUNT });
   if (nearest.length === 0) { wrap.hidden = true; return; }
   wrap.hidden = false;
   for (const { ic, distKm } of nearest) {
@@ -222,7 +222,7 @@ const DIRECTION_ORDER = [
   'keiyo', 'tokan', 'aqua', 'tateyama',
   'third_keihin', 'yokoyoko', 'yokohane_route', 'kariba_route', 'wangan_route',
   'hodogaya_route', 'hokuseisen_route', 'kitasen_route',
-  'gaikan', 'shutoko_inner'
+  'shin_shonan', 'gaikan', 'shutoko_inner'
 ];
 
 const DIRECTION_LABELS = {
@@ -297,15 +297,22 @@ function buildIcGrouping(data) {
 // ---- Search support: build datalist and a value→id map ----
 function buildSearchIndex() {
   const datalist = document.getElementById('ic-list-all');
-  datalist.innerHTML = '';
+  const exits = document.getElementById('ic-list-exit');
+  datalist.replaceChildren();
+  exits.replaceChildren();
   const groups = buildIcGrouping(state.data);
   const entries = buildSearchEntries(groups);
   for (const e of entries) {
     const opt = document.createElement('option');
     opt.value = e.value;
-    datalist.appendChild(opt);
+    if (allowed(e.icId, 'entry')) datalist.appendChild(opt);
+    if (allowed(e.icId, 'exit')) exits.appendChild(opt.cloneNode(true));
   }
   return buildValueToIcIdMap(entries);
+}
+
+function allowed(id, side) {
+  return canUseRamp(state.data.ics.find(ic => ic.id === id), side);
 }
 
 let icValueIndex = new Map();
@@ -323,7 +330,7 @@ function defaultExitFavoriteIds() {
 }
 
 function initExitFavorites() {
-  exitFavorites = loadFavorites(defaultExitFavoriteIds());
+  exitFavorites = loadFavorites(defaultExitFavoriteIds()).filter(id => allowed(id, 'exit'));
   renderExitFavorites();
 }
 
@@ -463,6 +470,7 @@ function renderIcSelected(elId, ic) {
   if (!el) return;
   if (!ic) { el.hidden = true; el.textContent = ''; return; }
   el.textContent = '選択中: ' + ic.name.replace(/（[^）]*）/g, '').trim();
+  if (ic.ramp_note?.startsWith('入口 ')) el.textContent += '（' + ic.ramp_note + '）';
   el.hidden = false;
 }
 
@@ -528,6 +536,28 @@ function getOuterRouteOptions(ic) {
 }
 
 function updateOuterRouteOptions() {
+  state.selected.routeKey = null;
+  const holder = document.getElementById('local-roads');
+  holder.replaceChildren();
+  for (const road of state.data.deduction.local_roads || []) {
+    if (![state.selected.entryIcId, state.selected.exitIcId].includes(road.ic_id)) continue;
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'local-road';
+    input.value = road.ic_id;
+    input.onchange = update;
+    label.append(input, road.name + ' ＋' + road.km + 'km' + (road.free ? '（無料開放済み・社内控除対象時のみ）' : '（利用時のみ）'));
+    holder.append(label);
+  }
+  holder.hidden = !holder.childElementCount;
+  if (!holder.hidden) {
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.textContent = '追加なし';
+    clear.onclick = () => { for (const input of holder.querySelectorAll('input')) input.checked = false; update(); };
+    holder.append(clear);
+  }
   const entryIc = state.data.ics.find(x => x.id === state.selected.entryIcId);
   const options = getOuterRouteOptions(entryIc);
   const sel = document.getElementById('sel-outer-route');
@@ -592,7 +622,7 @@ function wireEvents() {
     const hint = document.getElementById('entry-ic-hint');
     if (!v) return;   // 空は何もしない（確定後の自動クリアで確認表示を消さないため）
     const icId = icValueIndex.get(v);
-    if (!icId) {
+    if (!allowed(icId, 'entry')) {
       hint.textContent = '候補から選択してください';
       hint.className = 'hint error';
       return;
@@ -613,7 +643,7 @@ function wireEvents() {
     const hint = document.getElementById('exit-ic-hint');
     if (!v) return;   // 空は何もしない（確定後の自動クリアで確認表示を消さないため）
     const icId = icValueIndex.get(v);
-    if (!icId) {
+    if (!allowed(icId, 'exit')) {
       hint.textContent = '候補から選択してください';
       hint.className = 'hint error';
       return;
@@ -648,7 +678,10 @@ function wireEvents() {
   document.getElementById('btn-swap-ic').addEventListener('click', () => {
     const entryId = state.selected.entryIcId;
     const exitId = state.selected.exitIcId;
-    if (!entryId || !exitId) return;
+    if (!allowed(exitId, 'entry') || !allowed(entryId, 'exit')) {
+      document.getElementById('entry-ic-hint').textContent = '入口・出口専用のため入れ替えできません';
+      return;
+    }
     setEntryIc(exitId);
     setExitIc(entryId);
     update();
@@ -726,7 +759,8 @@ function renderJctDetails(result, entryIc, exitIc) {
   const ROUTE_LABEL = {
     '1':'1号羽田','2':'2号目黒','3':'3号渋谷','4':'4号新宿','5':'5号池袋',
     '6':'6号向島','7':'7号小松川','9':'9号深川','10':'10号晴海','11':'11号台場',
-    'C1':'C1','C2':'C2','B':'湾岸','Y':'八重洲',
+    '1_ueno':'1号上野','6_misato':'6号三郷','S1':'川口線','S2':'埼玉新都心線','S5':'埼玉大宮線',
+    'shin_shonan':'新湘南','C3':'圏央道','C1':'C1','C2':'C2','B':'湾岸','Y':'八重洲',
     'K1':'横羽','K2':'三ツ沢','K3':'狩場','K5':'大黒','K6':'川崎','K7':'北線','K7_hokusei':'北西線',
     'tomei':'東名','chuo':'中央','kanetsu':'関越','tohoku':'東北','joban':'常磐','keiyo':'京葉',
     'tokan':'東関東','aqua':'アクア','tateyama':'館山','third_keihin':'第三京浜','yokoyoko':'横横',
@@ -735,6 +769,7 @@ function renderJctDetails(result, entryIc, exitIc) {
   };
   const keepNode = (id, i, len, path) => {
     if (i === 0 || i === len - 1) return true;
+    if (id === 'shintomicho') return false;
     const ic = findIc(id);
     if (ic) {
       if (id.includes('jct') || (ic.name || '').includes('JCT')) return true;
@@ -808,11 +843,13 @@ function renderJctDetails(result, entryIc, exitIc) {
 }
 
 function calculateAllRoutes(entryIc, exitIc) {
+  const localRoad = document.querySelector('#local-roads input:checked')?.value;
   const outerOptions = getOuterRouteOptions(entryIc);
   const routes = [];
   const graph = state.data.shutokoGraph;
   if (graph && !_routeDetailsAdj) _routeDetailsAdj = buildAdjacency(graph);
 
+  const adj = rampAdjacency(_routeDetailsAdj, entryIc, exitIc);
   // judgeRoute は入口IC→出口ICの経路1本を求め path を返す。「都心経路」variant は
   // k-shortest path + 主要環状/幹線/外環の強制経由を集め、ノード共有率(Jaccard)で
   // 似すぎ候補を間引いた多様な経路を pathOverride で judgeRoute に通して生成する。
@@ -825,15 +862,16 @@ function calculateAllRoutes(entryIc, exitIc) {
   };
 
   const addRoute = (outerRoute) => {
-    const base = judgeRoute({ outerRoute, entryIc, exitIc, roundTrip: true }, state.data);
+    const base = judgeRoute({ outerRoute, entryIc, exitIc, roundTrip: true, localRoad }, state.data);
+    if (base.unavailable) return;
     let variants = [{ result: base, vi: 0 }];
 
     if (base.path && base.path.length >= 2 && graph) {
       // 経路プール: base + k-shortest + 主要環状/幹線/外環の強制経由
       const pool = [{ km: base.totals.distanceKmOneway, path: base.path }];
-      pool.push(...kShortestPaths(_routeDetailsAdj, entryIc.id, exitIc.id, 3));
+      pool.push(...kShortestPaths(adj, entryIc.id, exitIc.id, 3));
       for (const mr of MAJOR_VIA) {
-        const via = shortestPathVia(_routeDetailsAdj, graph, entryIc.id, exitIc.id, mr);
+        const via = shortestPathVia(adj, graph, entryIc.id, exitIc.id, mr);
         if (via && via.path && via.path.length >= 2) pool.push(via);
       }
       // 重複除去（base を先頭に固定）
@@ -855,13 +893,14 @@ function calculateAllRoutes(entryIc, exitIc) {
       if (chosen.length > 1) {
         variants = chosen.map((kp, i) => ({
           result: i === 0 ? base : judgeRoute(
-            { outerRoute, entryIc, exitIc, roundTrip: true, pathOverride: kp.path }, state.data),
+            { outerRoute, entryIc, exitIc, roundTrip: true, localRoad, pathOverride: kp.path }, state.data),
           vi: i,
         }));
       }
     }
 
     for (const { result, vi } of variants) {
+      if (result.unavailable) continue;
       const t = result.totals;
       routes.push({
         outerRoute, viaGaikan: false, variantIndex: vi,
@@ -904,11 +943,22 @@ function update() {
 
   const allRoutes = calculateAllRoutes(entryIc, exitIc);
   state.allRouteResults = allRoutes;
+  const placeholder = document.getElementById('answer-placeholder');
+  placeholder.textContent = '入口と出口を選ぶと控除距離が出ます';
+  if (!allRoutes.length) {
+    state.lastResult = null;
+    placeholder.textContent = 'この方向で利用できる経路が見つかりません。出入口の向きを確認してください。';
+    placeholder.hidden = false;
+    for (const id of ['answer-body','route-comparison-section','route-path-section']) document.getElementById(id).hidden = true;
+    return;
+  }
 
   // 現在選択中の routeKey (outerRoute+variant) の結果を表示
   const current = allRoutes.find(r => r.routeKey === state.selected.routeKey)
     || allRoutes.find(r => r.outerRoute === state.selected.outerRoute)
     || allRoutes[0];
+  state.selected.routeKey = current.routeKey;
+  state.selected.outerRoute = current.outerRoute;
   state.lastResult = current.result;
   
   renderVerdict(current.result);
@@ -930,11 +980,11 @@ function renderRouteComparison(allRoutes) {
 
   section.hidden = false;
 
-  // 上位候補を選出（総距離が短い順、 首都高内ルートvariant含め最大6件）
+  // 各控除基準の基本経路を優先し、残りの枠に別経路を表示。
   const topRoutes = allRoutes
     .filter(r => r.totalDist > 0)
-    .sort((a, b) => a.totalDist - b.totalDist)
-    .slice(0, 6);
+    .sort((a, b) => Number(!!a.variantIndex) - Number(!!b.variantIndex) || a.totalDist - b.totalDist)
+    .slice(0, Math.max(6, allRoutes.filter(r => !r.variantIndex).length));
 
   // 現在選択中の routeKey が含まれていなければ、先頭を選択
   const hasCurrent = topRoutes.some(r => r.routeKey === state.selected.routeKey);

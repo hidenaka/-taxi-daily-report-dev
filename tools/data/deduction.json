@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "source": "社内 有料道路控除距離表",
  "directions": [
   {
@@ -27,8 +27,8 @@
     },
     {
      "ic_id": "ebina",
-     "name": "海老名",
-     "km": 26.5
+     "name": "海老名（圏央道）",
+     "km": 35.8
     },
     {
      "ic_id": "atsugi",
@@ -63,7 +63,7 @@
     {
      "ic_id": "oi_matsuda",
      "name": "大井松田",
-     "km": 57.6
+     "km": 57.9
     },
     {
      "ic_id": "hakoneguchi",
@@ -168,7 +168,7 @@
     {
      "ic_id": "otsuki",
      "name": "大月",
-     "km": 71.4
+     "km": 70.4
     },
     {
      "ic_id": "kawaguchiko",
@@ -229,6 +229,11 @@
      "ic_id": "nagasaka_ic",
      "name": "長坂",
      "km": 140.1
+    },
+    {
+     "ic_id": "hachioji_jct",
+     "name": "八王子JCT",
+     "km": 35.6
     }
    ]
   },
@@ -303,27 +308,27 @@
     {
      "ic_id": "kenen_tsurugashima",
      "name": "圏央鶴ヶ島（圏央道）",
-     "km": 37.7
+     "km": 30.0
     },
     {
      "ic_id": "sayama_hidaka",
      "name": "狭山日高（圏央道）",
-     "km": 44.5
+     "km": 36.8
     },
     {
      "ic_id": "sakado",
      "name": "坂戸（圏央道）",
-     "km": 40.7
+     "km": 33.0
     },
     {
      "ic_id": "kawajima",
      "name": "川島（圏央道）",
-     "km": 43.2
+     "km": 35.5
     },
     {
      "ic_id": "okegawa_kitamoto",
      "name": "桶川北本（圏央道）",
-     "km": 48.9
+     "km": 41.2
     },
     {
      "ic_id": "miyoshi_sic",
@@ -334,6 +339,12 @@
      "ic_id": "sakado_nishi_sic",
      "name": "坂戸西",
      "km": 32.5
+    },
+    {
+     "ic_id": "iruma",
+     "name": "入間IC",
+     "km": 42.8,
+     "selectableVia": true
     }
    ]
   },
@@ -563,7 +574,7 @@
     {
      "ic_id": "keiyo_ichikawa",
      "name": "京葉市川",
-     "km": 1.4
+     "km": 1.9
     },
     {
      "ic_id": "habara",
@@ -573,32 +584,34 @@
     {
      "ic_id": "funabashi",
      "name": "船橋",
-     "km": 5.2
+     "km": 5.7
     },
     {
      "ic_id": "hanawa",
      "name": "花輪",
-     "km": 8.8
+     "km": 9.4
     },
     {
      "ic_id": "makuhari",
      "name": "幕張",
-     "km": 12.5
+     "km": 13.1
     },
     {
      "ic_id": "takeishi",
      "name": "武石",
-     "km": 15.2
+     "km": 15.8
     },
     {
      "ic_id": "anagawa",
      "name": "穴川",
-     "km": 21.1
+     "km": 21.7,
+     "selectableVia": true
     },
     {
      "ic_id": "kaizuka",
      "name": "貝塚",
-     "km": 24.7
+     "km": 24.8,
+     "selectableVia": true
     },
     {
      "ic_id": "matsugaoka",
@@ -608,82 +621,116 @@
     {
      "ic_id": "soga",
      "name": "蘇我",
-     "km": 31.2
+     "km": 31.9,
+     "selectableVia": true
     },
     {
      "ic_id": "omiya_togane",
      "name": "大宮（東金有料）",
-     "km": 30.8
+     "km": 30.8,
+     "selectableVia": true
     },
     {
      "ic_id": "takada_togane",
      "name": "高田（東金有料）",
-     "km": 35.1
+     "km": 35.1,
+     "selectableVia": true
     },
     {
      "ic_id": "nakano_togane",
      "name": "中野（東金有料）",
-     "km": 39
+     "km": 39,
+     "selectableVia": true
     },
     {
      "ic_id": "yamada_togane",
      "name": "山田（東金有料）",
-     "km": 41.5
+     "km": 41.5,
+     "selectableVia": true
     },
     {
      "ic_id": "togane",
      "name": "東金",
-     "km": 43.7
+     "km": 43.7,
+     "selectableVia": true
     },
     {
      "ic_id": "shin_kukou",
      "name": "新空港",
-     "km": 51.3
+     "km": 51.3,
+     "selectableVia": true
     },
     {
      "ic_id": "boso_takada",
-     "name": "房総高田（外房有料）",
-     "km": 35.4
+     "name": "外房高田（外房有料）",
+     "km": 35.4,
+     "selectableVia": true
     },
     {
      "ic_id": "homuda",
      "name": "誉田（外房有料）",
-     "km": 37.4
+     "km": 37.4,
+     "selectableVia": true
     },
     {
      "ic_id": "katsura_mobara",
      "name": "桂（茂原）（外房有料）",
-     "km": 45.5
+     "km": 45.5,
+     "selectableVia": true
     },
     {
      "ic_id": "chiba_kita",
      "name": "千葉北（東関道）",
-     "km": 21.3
+     "km": 21.3,
+     "selectableVia": true
     },
     {
      "ic_id": "yotsukaido",
      "name": "四街道（東関道）",
-     "km": 27.1
+     "km": 27.1,
+     "selectableVia": true
     },
     {
      "ic_id": "sakura_tokan",
      "name": "佐倉（東関道）",
-     "km": 32.6
+     "km": 32.5,
+     "selectableVia": true
     },
     {
      "ic_id": "tomisato",
      "name": "富里（東関道）",
-     "km": 42
+     "km": 42,
+     "selectableVia": true
     },
     {
      "ic_id": "narita",
      "name": "成田（東関道）",
-     "km": 47.4
+     "km": 47.4,
+     "selectableVia": true
     },
     {
      "ic_id": "narita_kukou",
      "name": "成田空港（東関道）",
-     "km": 51.3
+     "km": 51.3,
+     "selectableVia": true
+    },
+    {
+     "ic_id": "ichihara_aqua",
+     "name": "市原IC（アクア側）",
+     "km": 41.5,
+     "selectableVia": true
+    },
+    {
+     "ic_id": "anegasaki_sodegaura",
+     "name": "姉崎袖ケ浦IC",
+     "km": 51.5,
+     "selectableVia": true
+    },
+    {
+     "ic_id": "kisarazu_kita",
+     "name": "木更津北IC",
+     "km": 58.5,
+     "selectableVia": true
     }
    ]
   },
@@ -703,7 +750,7 @@
     {
      "ic_id": "wangan_narashino",
      "name": "湾岸習志野",
-     "km": 6.9
+     "km": 7.9
     },
     {
      "ic_id": "wangan_chiba",
@@ -713,17 +760,20 @@
     {
      "ic_id": "chiba_kita",
      "name": "千葉北",
-     "km": 17.8
+     "km": 18.8,
+     "selectableVia": true
     },
     {
      "ic_id": "yotsukaido",
      "name": "四街道",
-     "km": 23.6
+     "km": 24.6,
+     "selectableVia": true
     },
     {
      "ic_id": "sakura_tokan",
      "name": "佐倉",
-     "km": 29
+     "km": 30.0,
+     "selectableVia": true
     },
     {
      "ic_id": "shisui",
@@ -733,62 +783,110 @@
     {
      "ic_id": "tomisato",
      "name": "富里",
-     "km": 38.5
+     "km": 39.5,
+     "selectableVia": true
     },
     {
      "ic_id": "narita",
      "name": "成田",
-     "km": 43.9
+     "km": 44.9,
+     "selectableVia": true
     },
     {
      "ic_id": "narita_kukou",
      "name": "成田空港",
-     "km": 48.8
+     "km": 48.8,
+     "selectableVia": true
     },
     {
      "ic_id": "shin_kukou",
      "name": "新空港",
-     "km": 48.8
+     "km": 48.8,
+     "selectableVia": true
     },
     {
      "ic_id": "omiya_togane",
      "name": "大宮（東金有料）",
-     "km": 28.3
+     "km": 28.3,
+     "selectableVia": true
     },
     {
      "ic_id": "takada_togane",
      "name": "高田（東金有料）",
-     "km": 32.6
+     "km": 32.6,
+     "selectableVia": true
     },
     {
      "ic_id": "nakano_togane",
      "name": "中野（東金有料）",
-     "km": 36.5
+     "km": 36.5,
+     "selectableVia": true
     },
     {
      "ic_id": "yamada_togane",
      "name": "山田（東金有料）",
-     "km": 39
+     "km": 39,
+     "selectableVia": true
     },
     {
      "ic_id": "togane",
      "name": "東金（東金有料）",
-     "km": 41.2
+     "km": 41.2,
+     "selectableVia": true
     },
     {
      "ic_id": "boso_takada",
      "name": "外房高田（外房有料）",
-     "km": 32.9
+     "km": 32.9,
+     "selectableVia": true
     },
     {
      "ic_id": "homuda",
      "name": "誉田（外房有料）",
-     "km": 34.9
+     "km": 34.9,
+     "selectableVia": true
     },
     {
      "ic_id": "katsura_mobara",
      "name": "桂（茂原）（外房有料）",
-     "km": 43
+     "km": 43,
+     "selectableVia": true
+    },
+    {
+     "ic_id": "anagawa",
+     "name": "穴川IC",
+     "km": 19.2,
+     "selectableVia": true
+    },
+    {
+     "ic_id": "kaizuka",
+     "name": "貝塚IC",
+     "km": 22.3,
+     "selectableVia": true
+    },
+    {
+     "ic_id": "soga",
+     "name": "蘇我IC",
+     "km": 29.4,
+     "selectableVia": true
+    },
+    {
+     "ic_id": "ichihara_aqua",
+     "name": "市原IC（アクア側）",
+     "km": 39.0,
+     "selectableVia": true
+    },
+    {
+     "ic_id": "anegasaki_sodegaura",
+     "name": "姉崎袖ケ浦IC",
+     "km": 49.0,
+     "selectableVia": true
+    },
+    {
+     "ic_id": "kisarazu_kita",
+     "name": "木更津北IC",
+     "km": 56.0,
+     "selectableVia": true
     }
    ]
   },
@@ -853,7 +951,7 @@
     {
      "ic_id": "futtsu_chuo",
      "name": "富津中央（館山道）",
-     "km": 40.9
+     "km": 40.8
     },
     {
      "ic_id": "futtsu_takeyama",
@@ -1169,6 +1267,26 @@
      "ic_id": "wangan_kanpachi",
      "name": "湾岸環八",
      "km": 0
+    },
+    {
+     "ic_id": "shin_hodogaya_jct",
+     "name": "新保土ヶ谷JCT",
+     "km": 4.6
+    },
+    {
+     "ic_id": "imai",
+     "name": "今井IC",
+     "km": 5.9
+    },
+    {
+     "ic_id": "kawakami",
+     "name": "川上IC",
+     "km": 7.3
+    },
+    {
+     "ic_id": "totsuka",
+     "name": "戸塚IC",
+     "km": 10.0
     }
    ]
   },
@@ -1407,6 +1525,121 @@
      "km": 0
     }
    ]
+  },
+  {
+   "id": "kanetsu_bijogi",
+   "name": "関越道（美女木JCT）",
+   "baseline": {
+    "ic_id": "bijogi_jct",
+    "ic_name": "美女木JCT"
+   },
+   "entries": [
+    {
+     "ic_id": "tokorozawa",
+     "name": "所沢IC",
+     "km": 17.1
+    },
+    {
+     "ic_id": "kawagoe",
+     "name": "川越IC",
+     "km": 28.9
+    },
+    {
+     "ic_id": "tsurugashima",
+     "name": "鶴ヶ島IC",
+     "km": 37.3
+    },
+    {
+     "ic_id": "higashimatsuyama",
+     "name": "東松山IC",
+     "km": 47.2
+    },
+    {
+     "ic_id": "ranzan_ogawa",
+     "name": "嵐山小川IC",
+     "km": 55.2
+    },
+    {
+     "ic_id": "hanazono",
+     "name": "花園IC",
+     "km": 63.9
+    },
+    {
+     "ic_id": "kenen_tsurugashima",
+     "name": "圏央鶴ヶ島IC",
+     "km": 37.7
+    },
+    {
+     "ic_id": "sayama_hidaka",
+     "name": "狭山日高IC",
+     "km": 44.5
+    },
+    {
+     "ic_id": "iruma",
+     "name": "入間IC",
+     "km": 50.5
+    },
+    {
+     "ic_id": "sakado",
+     "name": "坂戸IC",
+     "km": 40.7
+    },
+    {
+     "ic_id": "kawajima",
+     "name": "川島IC",
+     "km": 43.2
+    },
+    {
+     "ic_id": "okegawa_kitamoto",
+     "name": "桶川北本IC",
+     "km": 48.9
+    }
+   ]
+  },
+  {
+   "id": "shin_shonan",
+   "name": "新湘南（藤沢）",
+   "baseline": {
+    "ic_id": "fujisawa",
+    "ic_name": "藤沢"
+   },
+   "entries": [
+    {
+     "ic_id": "chigasaki_chuo",
+     "name": "茅ヶ崎中央IC",
+     "km": 5.1
+    },
+    {
+     "ic_id": "chigasaki_nishi",
+     "name": "茅ヶ崎西IC",
+     "km": 7.6
+    },
+    {
+     "ic_id": "chigasaki_kaigan",
+     "name": "茅ヶ崎海岸IC",
+     "km": 8.8
+    }
+   ]
+  }
+ ],
+ "local_roads": [
+  {
+   "ic_id": "zushi",
+   "name": "逗葉新道",
+   "km": 3.8,
+   "free": false
+  },
+  {
+   "ic_id": "yokosuka",
+   "name": "本町山中道路",
+   "km": 2.4,
+   "free": true
+  },
+  {
+   "ic_id": "kinugasa",
+   "name": "三浦縦貫道路",
+   "km": 5.3,
+   "free": false
   }
  ]
 }

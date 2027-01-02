@@ -153,10 +153,10 @@ test('ramp_access: 全 entry_type=both IC が ramp_access を持つ', () => {
   }
 });
 
-test('entry_type: jct値は廃止され both/transit_only のみ', () => {
+test('entry_type: 入口専用・出口専用・両用・通過専用を区別', () => {
   const icsAll = JSON.parse(readFileSync('tools/data/ics.json', 'utf-8')).ics;
   for (const ic of icsAll) {
-    assert.ok(ic.entry_type === 'both' || ic.entry_type === 'transit_only',
-      `${ic.id} entry_type は both/transit_only のみ (実際: ${ic.entry_type})`);
+    assert.ok(['both', 'entry_only', 'exit_only', 'transit_only'].includes(ic.entry_type),
+      `${ic.id} entry_type が未定義 (実際: ${ic.entry_type})`);
   }
 });

@@ -11,7 +11,7 @@ const icById = new Map(icsData.ics.map((ic) => [ic.id, ic]));
 const SHUTOKO_ROUTES = new Set([
   '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11',
   'C1', 'C2', 'B', 'Y', 'K1', 'K2', 'K3', 'K5', 'K6', 'K7', 'E',
-  '6_mukojima', 'S1',
+  '6_mukojima', 'S1', 'S2', 'S5', '1_ueno', '6_misato',
 ]);
 const OUTER_DIRECTION_IDS = new Set(deduction.directions.map((d) => d.id));
 
@@ -28,6 +28,7 @@ function getOwnedDirections(ic) {
   if (OUTER_DIRECTION_IDS.has(ic.route)) set.add(ic.route);
   for (const dir of deduction.directions) {
     if (dir.baseline.ic_id === ic.id) set.add(dir.id);
+    if (dir.entries.some(e => e.ic_id === ic.id && (e.selectableVia || dir.id === 'kanetsu_bijogi'))) set.add(dir.id);
     if (KANAGAWA_BRANCH.has(dir.id)) {
       // km>0=途中IC / km=0=経路終点IC。いずれも物理的にその経路上にある
       if (dir.entries.some((e) => e.ic_id === ic.id && e.km >= 0)) set.add(dir.id);

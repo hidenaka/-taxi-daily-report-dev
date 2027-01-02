@@ -71,7 +71,8 @@ function getIcMatchedRoutes(ic, deduction) {
       map.set(dir.id, 0);
     }
     // 神奈川5方向ルートでは entries (km>0) も候補に (複数経由ルートの提示)
-    if (KANAGAWA_BRANCH_ROUTES.has(dir.id)) {
+    if (KANAGAWA_BRANCH_ROUTES.has(dir.id) || dir.id === 'kanetsu_bijogi'
+      || dir.entries.some(e => e.ic_id === ic.id && e.selectableVia)) {
       const entry = dir.entries.find((e) => e.ic_id === ic.id);
       if (entry && entry.km > 0 && !map.has(dir.id)) {
         map.set(dir.id, entry.km);
@@ -181,6 +182,16 @@ export function getOuterRouteOptionsForIc({ ic, exitIc = null, deduction }) {
       merged.delete('third_keihin');
     }
   }
+
+  // 起点自体を選んだ場合は別の起点からの全距離を控除しない。
+  for (const dir of deduction.directions) {
+    const other = dir.baseline.ic_id === ic.id ? exitIc
+      : dir.baseline.ic_id === exitIc?.id ? ic : null;
+    if (other && dir.entries.some(e => e.ic_id === other.id && e.km > 0)
+        && ['kanetsu', 'shin_shonan', 'keiyo', 'tokan', 'chuo'].includes(dir.id)) return [dir.id];
+  }
+  if (merged.has('kanetsu_bijogi') && entryMatched.some(m => m.id === 'kanetsu')
+      && exitMatched.some(m => m.id === 'kanetsu')) merged.delete('kanetsu_bijogi');
 
   if (merged.size === 0) return ['none'];
 

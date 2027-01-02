@@ -4,7 +4,7 @@
 // （総距離と経路詳細が単一のグラフ経路から導かれる）。
 import { test, assert } from './run.js';
 import { readFileSync } from 'node:fs';
-import { judgeRoute, OUTER_ROUTE_TO_GRAPH } from '../tools/js/judge.js';
+import { judgeRoute, rampAdjacency, OUTER_ROUTE_TO_GRAPH } from '../tools/js/judge.js';
 import { getOuterRouteOptionsForIc } from '../tools/js/route-options.js';
 import { buildAdjacency, shortestPath, shortestPathVia } from '../tools/js/shutoko-graph.js';
 import { haversineKm } from '../tools/js/util.js';
@@ -20,14 +20,26 @@ const icsData = J('tools/data/ics.json');
 const ics = icsData.ics;
 const byId = new Map(ics.map((i) => [i.id, i]));
 const deps = { deduction, shutokoDist, shutokoRoutes, shutokoGraph, gaikanDist, routes, ics };
-const adj = buildAdjacency(shutokoGraph);
+const fullAdj = buildAdjacency(shutokoGraph);
 
 // renderJctDetails(app.js) と同じ探索: 強制経由 → ダメなら通常最短
 // OUTER_ROUTE_TO_GRAPH は judge.js から import（定義の二重管理を避ける）
 function graphDist(entryId, exitId, outerRoute) {
+  const adj = rampAdjacency(fullAdj, byId.get(entryId), byId.get(exitId));
+  const dir = deduction.directions.find(d => d.id === outerRoute);
+  const ids = [entryId, exitId];
+  const cross = dir?.entries.some(e => e.selectableVia && ids.includes(e.ic_id));
+  const inside = ids.every(id => id === dir?.baseline.ic_id || dir?.entries.some(e => e.ic_id === id));
+  if (outerRoute === 'kanetsu_bijogi' || (cross && !inside)) {
+    const via = outerRoute === 'kanetsu' ? 'oizumi_jct' : dir.baseline.ic_id;
+    const a = shortestPath(adj, entryId, via), b = shortestPath(adj, via, exitId);
+    if (!a.path || !b.path) return { km: null };
+    const path = a.path.concat(b.path.slice(1));
+    return { km: new Set(path).size === path.length ? a.km + b.km : null };
+  }
   const via = OUTER_ROUTE_TO_GRAPH[outerRoute];
   let sp = via ? shortestPathVia(adj, shutokoGraph, entryId, exitId, via) : null;
-  if (!sp || !sp.path || sp.path.length < 2) sp = shortestPath(adj, entryId, exitId);
+  if (!sp || !sp.path || sp.path.length < 2 || new Set(sp.path).size !== sp.path.length) sp = shortestPath(adj, entryId, exitId);
   return sp;
 }
 
@@ -120,4 +132,41 @@ test('全エリア網羅: 全 entryable IC×代表出口で総距離=グラフ�
   console.log(`[全エリア網羅] ${checked}件チェック, 違反${violations.length}`);
   if (violations.length) console.log('  ' + violations.slice(0, 10).join('\n  '));
   assert.equal(violations.length, 0, '総距離の一貫性/物理整合の違反');
+});
+
+function trip(from, to, outerRoute = 'none', extra = {}) {
+  return judgeRoute({ entryIc: byId.get(from), exitIc: byId.get(to), outerRoute, roundTrip: true, ...extra }, deps);
+}
+
+test('川口線は通過時に全区間を使い、出入り時のみ方向制限を適用', () => {
+  assert.deepEqual(shortestPath(fullAdj, 'kohoku_jct', 'kawaguchi_jct').path,
+    ['kohoku_jct','shikahama','higashi_ryoke','kaga','adachi_iriya','shingo','angyo','araijuku','kawaguchi_jct']);
+  assert.equal(trip('adachi_iriya','shingo').totals.distanceKmOneway, 1.4);
+  assert.equal(trip('kaga','adachi_iriya').unavailable, true);
+  assert.equal(trip('adachi_iriya','kaga').unavailable, true);
+  assert.equal(trip('higashi_ryoke','kaga').unavailable, true);
+  assert.equal(trip('kaga','higashi_ryoke').totals.distanceKmOneway, 0.3);
+  for (const pair of [['urawa','adachi_iriya'], ['adachi_iriya','urawa']]) {
+    assert.equal(trip(...pair,'tohoku').totals.deductionKmOneway, 3.2);
+  }
+  assert.equal(trip('maihama','shintomicho').unavailable, true);
+  assert.equal(trip('ginza','maihama').unavailable, true);
+});
+
+test('社内表の複数起点と個別道路の明示選択', () => {
+  for (const [from,to,route,km] of [
+    ['ginza','iruma','kanetsu',42.8], ['ginza','iruma','kanetsu_bijogi',50.5],
+    ['ginza','iruma','chuo',61.1], ['ginza','ichihara_aqua','tokan',39],
+    ['ginza','ichihara_aqua','keiyo',41.5], ['fujisawa','chigasaki_kaigan','shin_shonan',8.8],
+    ['totsuka','kukou_chuou','yokohane_route',10], ['tokyo_ic','ebina','tomei',35.8]
+  ]) {
+    const opts = getOuterRouteOptionsForIc({ic:byId.get(from),exitIc:byId.get(to),deduction});
+    assert.ok(opts.includes(route),route);
+    const r = trip(from,to,route);
+    assert.equal(r.totals.deductionKmOneway,km,route);
+    if (route === 'kanetsu_bijogi') assert.ok(r.path.includes('bijogi_jct'));
+  }
+  const normal = trip('yokosuka','kukou_chuou','wangan_route');
+  const extra = trip('yokosuka','kukou_chuou','wangan_route',{localRoad:'yokosuka'});
+  assert.equal(extra.totals.deductionKmOneway, normal.totals.deductionKmOneway + 2.4);
 });

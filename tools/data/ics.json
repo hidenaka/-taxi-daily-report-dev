@@ -1,6 +1,6 @@
 {
- "version": 16,
- "generated_at": "2026-05-16T05:00:55Z",
+ "version": 17,
+ "generated_at": "2027-01-02",
  "ics": [
   {
    "id": "kasumigaseki",
@@ -60,8 +60,8 @@
    "route": "S1",
    "route_name": "川口線",
    "gps": {
-    "lat": 35.815,
-    "lng": 139.747
+    "lat": 35.819503,
+    "lng": 139.759975
    },
    "svg": {
     "x": 620,
@@ -118,10 +118,13 @@
     "x": 760,
     "y": 650
    },
-   "entry_type": "both",
+   "entry_type": "entry_only",
    "boundary_tag": "company_pay_entry",
    "ramp_access": "half",
-   "ramp_note": "舞浜入口のみ。東行き（銀座・小菅方面）入口専用で出口なし"
+   "ramp_note": "入口 西行き / 出口 -",
+   "entry_neighbors": [
+    "kasai"
+   ]
   },
   {
    "id": "kinshicho",
@@ -354,10 +357,10 @@
    "id": "ebina",
    "name": "海老名",
    "route": "tomei",
-   "route_name": "東名高速",
+   "route_name": "圏央道",
    "gps": {
-    "lat": 35.47067,
-    "lng": 139.430397
+    "lat": 35.438977,
+    "lng": 139.376502
    },
    "svg": {
     "x": 260,
@@ -3273,7 +3276,7 @@
   },
   {
    "id": "boso_takada",
-   "name": "房総高田IC",
+   "name": "外房高田IC",
    "route": "keiyo",
    "route_name": "外房有料道路",
    "gps": {
@@ -3461,7 +3464,11 @@
    },
    "entry_type": "both",
    "boundary_tag": null,
-   "ramp_access": "full"
+   "ramp_access": "half",
+   "ramp_note": "入口 外回り / 出口 内回り、外回り",
+   "entry_neighbors": [
+    "shiodome_jct"
+   ]
   },
   {
    "id": "kyobashi",
@@ -3753,9 +3760,17 @@
     "x": 450,
     "y": 900
    },
-   "entry_type": "transit_only",
+   "entry_type": "both",
    "boundary_tag": null,
-   "is_split_point": true
+   "ramp_access": "full",
+   "entry_neighbors": [
+    "shin_yokohama",
+    "yokohama_aoba"
+   ],
+   "exit_neighbors": [
+    "shin_yokohama",
+    "yokohama_aoba"
+   ]
   },
   {
    "id": "namamugi",
@@ -4334,10 +4349,13 @@
     "x": 600,
     "y": 600
    },
-   "entry_type": "both",
+   "entry_type": "exit_only",
    "boundary_tag": null,
    "ramp_access": "half",
-   "ramp_note": "上り（竹橋JCT・銀座方面）からの出口のみ。入口なし"
+   "ramp_note": "入口 - / 出口 下り",
+   "exit_neighbors": [
+    "iidabashi"
+   ]
   },
   {
    "id": "gokokuji",
@@ -4526,10 +4544,10 @@
     "x": 600,
     "y": 600
    },
-   "entry_type": "both",
+   "entry_type": "exit_only",
    "boundary_tag": null,
    "ramp_access": "half",
-   "ramp_note": "出口のみ（箱崎ロータリー経由）。流入は浜町入口を利用"
+   "ramp_note": "入口 - / 出口 上り、下り"
   },
   {
    "id": "komagata",
@@ -4716,10 +4734,13 @@
     "x": 600,
     "y": 600
    },
-   "entry_type": "both",
+   "entry_type": "entry_only",
    "boundary_tag": null,
    "ramp_access": "half",
-   "ramp_note": "塩浜入口のみ。湾岸線（辰巳）方面への入口専用で出口なし"
+   "ramp_note": "入口 下り / 出口 -",
+   "entry_neighbors": [
+    "edagawa"
+   ]
   },
   {
    "id": "edagawa",
@@ -4734,10 +4755,13 @@
     "x": 600,
     "y": 600
    },
-   "entry_type": "both",
+   "entry_type": "exit_only",
    "boundary_tag": null,
    "ramp_access": "half",
-   "ramp_note": "枝川出口のみ。湾岸線（辰巳）方面からの出口専用で入口なし"
+   "ramp_note": "入口 - / 出口 上り",
+   "exit_neighbors": [
+    "tatsumi_jct"
+   ]
   },
   {
    "id": "tatsumi_jct",
@@ -5348,11 +5372,14 @@
     "x": 600,
     "y": 600
    },
-   "entry_type": "both",
+   "entry_type": "exit_only",
    "boundary_tag": null,
    "is_split_point": false,
    "ramp_access": "half",
-   "ramp_note": "横羽線。上り（羽田・銀座方面）からの出口のみ"
+   "ramp_note": "入口 - / 出口 下り",
+   "exit_neighbors": [
+    "namamugi"
+   ]
   },
   {
    "id": "koyasu",
@@ -5462,11 +5489,14 @@
     "x": 600,
     "y": 600
    },
-   "entry_type": "both",
+   "entry_type": "exit_only",
    "boundary_tag": null,
    "is_split_point": false,
    "ramp_access": "half",
-   "ramp_note": "横羽線。K1下り（横浜方面）からの出口のみ（K3上りからは不可）"
+   "ramp_note": "入口 - / 出口 上り",
+   "exit_neighbors": [
+    "ishikawacho_jct"
+   ]
   },
   {
    "id": "shin_yamashita",
@@ -5500,11 +5530,14 @@
     "x": 600,
     "y": 600
    },
-   "entry_type": "both",
+   "entry_type": "entry_only",
    "boundary_tag": null,
    "is_split_point": false,
    "ramp_access": "half",
-   "ramp_note": "狩場線。本牧JCT方面への入口のみ。ETC専用"
+   "ramp_note": "入口 上り / 出口 -",
+   "entry_neighbors": [
+    "ishikawacho_jct"
+   ]
   },
   {
    "id": "daikoku_futo",
@@ -5728,11 +5761,11 @@
     "x": 600,
     "y": 600
    },
-   "entry_type": "both",
+   "entry_type": "transit_only",
    "boundary_tag": null,
    "is_split_point": false,
    "ramp_access": "half",
-   "ramp_note": "都心環状線。出口のみ（入口なし）"
+   "ramp_note": "新富町出口廃止"
   },
   {
    "id": "daikancho",
@@ -5766,11 +5799,14 @@
     "x": 600,
     "y": 600
    },
-   "entry_type": "both",
+   "entry_type": "exit_only",
    "boundary_tag": null,
    "is_split_point": false,
    "ramp_access": "half",
-   "ramp_note": "都心環状線。出口のみ（入口なし）"
+   "ramp_note": "入口 - / 出口 内回り",
+   "exit_neighbors": [
+    "takebashi_jct"
+   ]
   },
   {
    "id": "tengenji",
@@ -5804,11 +5840,14 @@
     "x": 600,
     "y": 600
    },
-   "entry_type": "both",
+   "entry_type": "entry_only",
    "boundary_tag": null,
    "is_split_point": false,
    "ramp_access": "half",
-   "ramp_note": "中央環状線。外回りのみのハーフIC（入口）。ETC専用"
+   "ramp_note": "入口 外回り / 出口 -",
+   "entry_neighbors": [
+    "itabashi_jct"
+   ]
   },
   {
    "id": "shin_itabashi",
@@ -5823,11 +5862,14 @@
     "x": 600,
     "y": 600
    },
-   "entry_type": "both",
+   "entry_type": "exit_only",
    "boundary_tag": null,
    "is_split_point": false,
    "ramp_access": "half",
-   "ramp_note": "中央環状線。出口のみ（外回り）"
+   "ramp_note": "入口 - / 出口 外回り",
+   "exit_neighbors": [
+    "itabashi_jct"
+   ]
   },
   {
    "id": "takinogawa",
@@ -5842,11 +5884,14 @@
     "x": 600,
     "y": 600
    },
-   "entry_type": "both",
+   "entry_type": "entry_only",
    "boundary_tag": null,
    "is_split_point": false,
    "ramp_access": "half",
-   "ramp_note": "中央環状線。入口のみ（内回り）。ETC専用"
+   "ramp_note": "入口 内回り / 出口 -",
+   "entry_neighbors": [
+    "shin_itabashi"
+   ]
   },
   {
    "id": "oji_minami",
@@ -5975,11 +6020,14 @@
     "x": 600,
     "y": 600
    },
-   "entry_type": "both",
+   "entry_type": "entry_only",
    "boundary_tag": null,
    "is_split_point": false,
    "ramp_access": "half",
-   "ramp_note": "中央環状線。内回り入口のみ（小松川JCT付近）"
+   "ramp_note": "入口 内回り / 出口 -",
+   "entry_neighbors": [
+    "hirai_ohashi"
+   ]
   },
   {
    "id": "funaboribashi",
@@ -6170,6 +6218,371 @@
    "is_split_point": false,
    "ramp_access": "full",
    "ramp_note": "常磐道。三郷料金所スマートIC（ETC専用）"
+  },
+  {
+   "id": "shikahama",
+   "name": "鹿浜橋",
+   "route": "S1",
+   "route_name": "川口線",
+   "gps": {
+    "lat": 35.778066,
+    "lng": 139.746846
+   },
+   "entry_type": "both",
+   "boundary_tag": null,
+   "ramp_access": "half",
+   "ramp_note": "入口 上り、下り / 出口 下り",
+   "exit_neighbors": [
+    "kohoku_jct"
+   ]
+  },
+  {
+   "id": "higashi_ryoke",
+   "name": "東領家",
+   "route": "S1",
+   "route_name": "川口線",
+   "gps": {
+    "lat": 35.789917,
+    "lng": 139.755104
+   },
+   "entry_type": "exit_only",
+   "boundary_tag": null,
+   "ramp_access": "half",
+   "ramp_note": "入口 - / 出口 上り",
+   "exit_neighbors": [
+    "kaga"
+   ]
+  },
+  {
+   "id": "kaga",
+   "name": "加賀",
+   "route": "S1",
+   "route_name": "川口線",
+   "gps": {
+    "lat": 35.792975,
+    "lng": 139.758323
+   },
+   "entry_type": "both",
+   "boundary_tag": null,
+   "ramp_access": "half",
+   "ramp_note": "入口 上り / 出口 下り",
+   "entry_neighbors": [
+    "higashi_ryoke"
+   ],
+   "exit_neighbors": [
+    "higashi_ryoke"
+   ]
+  },
+  {
+   "id": "adachi_iriya",
+   "name": "足立入谷",
+   "route": "S1",
+   "route_name": "川口線",
+   "gps": {
+    "lat": 35.80668,
+    "lng": 139.759065
+   },
+   "entry_type": "both",
+   "boundary_tag": null,
+   "ramp_access": "half",
+   "ramp_note": "入口 下り / 出口 上り",
+   "entry_neighbors": [
+    "shingo"
+   ],
+   "exit_neighbors": [
+    "shingo"
+   ]
+  },
+  {
+   "id": "angyo",
+   "name": "安行",
+   "route": "S1",
+   "route_name": "川口線",
+   "gps": {
+    "lat": 35.83315,
+    "lng": 139.756545
+   },
+   "entry_type": "both",
+   "boundary_tag": null,
+   "ramp_access": "half",
+   "ramp_note": "入口 上り / 出口 下り",
+   "entry_neighbors": [
+    "shingo"
+   ],
+   "exit_neighbors": [
+    "shingo"
+   ]
+  },
+  {
+   "id": "araijuku",
+   "name": "新井宿",
+   "route": "S1",
+   "route_name": "川口線",
+   "gps": {
+    "lat": 35.846958,
+    "lng": 139.739442
+   },
+   "entry_type": "both",
+   "boundary_tag": null,
+   "ramp_access": "half",
+   "ramp_note": "入口 上り / 出口 下り",
+   "entry_neighbors": [
+    "angyo"
+   ],
+   "exit_neighbors": [
+    "angyo"
+   ]
+  },
+  {
+   "id": "yashio_minami",
+   "name": "八潮南",
+   "route": "6_misato",
+   "route_name": "三郷線",
+   "gps": {
+    "lat": 35.804061,
+    "lng": 139.831789
+   },
+   "entry_type": "both",
+   "boundary_tag": null,
+   "ramp_access": "full"
+  },
+  {
+   "id": "yashio",
+   "name": "八潮",
+   "route": "6_misato",
+   "route_name": "三郷線",
+   "gps": {
+    "lat": 35.812651,
+    "lng": 139.844307
+   },
+   "entry_type": "both",
+   "boundary_tag": null,
+   "ramp_access": "half",
+   "ramp_note": "入口 上り / 出口 下り",
+   "entry_neighbors": [
+    "yashio_minami"
+   ],
+   "exit_neighbors": [
+    "yashio_minami"
+   ]
+  },
+  {
+   "id": "misato",
+   "name": "三郷",
+   "route": "6_misato",
+   "route_name": "三郷線",
+   "gps": {
+    "lat": 35.836254,
+    "lng": 139.859282
+   },
+   "entry_type": "both",
+   "boundary_tag": null,
+   "ramp_access": "half",
+   "ramp_note": "入口 上り / 出口 下り",
+   "entry_neighbors": [
+    "yashio"
+   ],
+   "exit_neighbors": [
+    "yashio"
+   ]
+  },
+  {
+   "id": "honcho",
+   "name": "本町",
+   "route": "1_ueno",
+   "route_name": "上野線",
+   "gps": {
+    "lat": 35.693585,
+    "lng": 139.77509
+   },
+   "entry_type": "both",
+   "boundary_tag": null,
+   "ramp_access": "full"
+  },
+  {
+   "id": "ueno",
+   "name": "上野",
+   "route": "1_ueno",
+   "route_name": "上野線",
+   "gps": {
+    "lat": 35.708373,
+    "lng": 139.776361
+   },
+   "entry_type": "both",
+   "boundary_tag": null,
+   "ramp_access": "half",
+   "ramp_note": "入口 上り / 出口 下り",
+   "entry_neighbors": [
+    "honcho"
+   ],
+   "exit_neighbors": [
+    "honcho"
+   ]
+  },
+  {
+   "id": "iriya",
+   "name": "入谷",
+   "route": "1_ueno",
+   "route_name": "上野線",
+   "gps": {
+    "lat": 35.71981,
+    "lng": 139.783926
+   },
+   "entry_type": "both",
+   "boundary_tag": null,
+   "ramp_access": "half",
+   "ramp_note": "入口 上り / 出口 下り",
+   "entry_neighbors": [
+    "ueno"
+   ],
+   "exit_neighbors": [
+    "ueno"
+   ]
+  },
+  {
+   "id": "urawa_minami",
+   "name": "浦和南",
+   "route": "S5",
+   "route_name": "埼玉大宮線",
+   "gps": {
+    "lat": 35.832883,
+    "lng": 139.632909
+   },
+   "entry_type": "both",
+   "boundary_tag": null,
+   "ramp_access": "half",
+   "ramp_note": "入口 上り / 出口 下り",
+   "entry_neighbors": [
+    "bijogi_jct"
+   ],
+   "exit_neighbors": [
+    "bijogi_jct"
+   ]
+  },
+  {
+   "id": "urawa_kita",
+   "name": "浦和北",
+   "route": "S5",
+   "route_name": "埼玉大宮線",
+   "gps": {
+    "lat": 35.868939,
+    "lng": 139.620125
+   },
+   "entry_type": "both",
+   "boundary_tag": null,
+   "ramp_access": "half",
+   "ramp_note": "入口 下り / 出口 上り",
+   "entry_neighbors": [
+    "yono"
+   ],
+   "exit_neighbors": [
+    "yono"
+   ]
+  },
+  {
+   "id": "yono",
+   "name": "与野",
+   "route": "S5",
+   "route_name": "埼玉大宮線",
+   "gps": {
+    "lat": 35.891565,
+    "lng": 139.611655
+   },
+   "entry_type": "both",
+   "boundary_tag": null,
+   "ramp_access": "half",
+   "ramp_note": "入口 上り / 出口 下り",
+   "entry_neighbors": [
+    "urawa_kita"
+   ],
+   "exit_neighbors": [
+    "urawa_kita"
+   ]
+  },
+  {
+   "id": "yono_jct",
+   "name": "与野JCT",
+   "route": "S5",
+   "route_name": "埼玉大宮線",
+   "gps": null,
+   "entry_type": "transit_only",
+   "boundary_tag": null,
+   "ramp_access": "full"
+  },
+  {
+   "id": "shintoshin_nishi",
+   "name": "新都心西",
+   "route": "S2",
+   "route_name": "埼玉新都心線",
+   "gps": {
+    "lat": 35.897137,
+    "lng": 139.621275
+   },
+   "entry_type": "both",
+   "boundary_tag": null,
+   "ramp_access": "full"
+  },
+  {
+   "id": "shintoshin",
+   "name": "新都心",
+   "route": "S2",
+   "route_name": "埼玉新都心線",
+   "gps": {
+    "lat": 35.894547,
+    "lng": 139.637602
+   },
+   "entry_type": "both",
+   "boundary_tag": null,
+   "ramp_access": "full"
+  },
+  {
+   "id": "saitama_minuma",
+   "name": "さいたま見沼",
+   "route": "S2",
+   "route_name": "埼玉新都心線",
+   "gps": {
+    "lat": 35.895192,
+    "lng": 139.663396
+   },
+   "entry_type": "both",
+   "boundary_tag": null,
+   "ramp_access": "half",
+   "ramp_note": "入口 上り / 出口 下り",
+   "entry_neighbors": [
+    "shintoshin"
+   ],
+   "exit_neighbors": [
+    "shintoshin"
+   ]
+  },
+  {
+   "id": "higashi_ginza",
+   "name": "東銀座",
+   "route": "C1",
+   "route_name": "都心環状線",
+   "gps": {
+    "lat": 35.674548,
+    "lng": 139.770442
+   },
+   "entry_type": "exit_only",
+   "boundary_tag": null,
+   "ramp_access": "half",
+   "ramp_note": "入口 - / 出口 外回り"
+  },
+  {
+   "id": "fujisawa",
+   "name": "藤沢",
+   "route": "shin_shonan",
+   "route_name": "新湘南バイパス",
+   "gps": {
+    "lat": 35.347724,
+    "lng": 139.447232
+   },
+   "entry_type": "both",
+   "boundary_tag": null,
+   "ramp_access": "full"
   }
- ]
+ ],
+ "ramp_source": "https://www.shutoko.jp/driving/route/",
+ "point_source": "https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N06-v2_0.html"
 }

@@ -86,13 +86,15 @@
       <div class="fav-chips" id="exit-fav-chips"></div>
       <div class="ic-search" id="exit-search">
         <div class="search-label">🔍 別のICを検索</div>
-        <input type="text" id="inp-exit-ic" list="ic-list-all"
+        <input type="text" id="inp-exit-ic" list="ic-list-exit"
                placeholder="IC名で検索" autocomplete="off" class="input-search">
         <div class="hint" id="exit-ic-hint"></div>
       </div>
     </section>
 
     <datalist id="ic-list-all"></datalist>
+    <datalist id="ic-list-exit"></datalist>
+    <div id="local-roads" hidden></div>
 
     <!-- 経路の内部state（画面非表示・app.jsが参照） -->
     <section class="route-select" hidden>
@@ -152,7 +154,7 @@
     </section>
   </main>
 
-  <script type="module" src="js/app.js?v=20250430"></script>
+  <script type="module" src="js/app.js?v=20270102"></script>
   <script>
     // Keep tab navigation inside standalone/PWA mode on iOS (prevents kick-out to Safari)
     document.querySelectorAll('.app-tab').forEach(a => {
