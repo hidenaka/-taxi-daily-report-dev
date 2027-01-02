@@ -406,6 +406,16 @@
     .sf-card .sf-nums div { align-items: flex-start; }
     .sf-mini { color: var(--sub); font-size: 11px; margin-top: 4px; border-top: 1px solid #2a2a30; padding-top: 5px; }
     .sf-mini b { color: var(--fg); }
+    /* タッチ端末のカードは全景。横向きのiPadは台数を写真の横に置き、2段を見渡せる高さにする。 */
+    @media (any-pointer: coarse) {
+      .sf-cphoto { aspect-ratio: 1024 / 574; }
+      .sf-cphoto img { object-fit: contain; }
+      .sf-card .sf-badge { top: -5px; }
+    }
+    @media (any-pointer: coarse) and (orientation: landscape) and (min-width: 960px) and (min-height: 501px) {
+      .sf-card { display: grid; grid-template-columns: minmax(0, 1fr) 155px; column-gap: 12px; align-content: center; }
+      .sf-cphoto { grid-row: 1 / 4; align-self: center; margin-bottom: 0; }
+    }
     .sf-detail { grid-column: 1 / -1; background: #10182a; border-radius: 10px; padding: 8px 10px; font-size: 12px; }
     .sf-day { background: #16161c; border-radius: 12px; padding: 10px; margin: 4px 0 8px; }
     .sf-dh { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; gap: 6px; }

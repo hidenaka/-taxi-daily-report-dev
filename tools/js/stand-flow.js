@@ -259,11 +259,11 @@ function render(el) {
   const top = Math.max(...vals);
   const hot = top > 0 ? LANES[vals.indexOf(top)] : 0;
   const arr = Object.fromEntries(LANES.map(n => [n, upcomingFlights(state.flights, n, nowMin)]));
-  // スマホは拡大時と同じ全景、タブレットは従来の歩道。arrivals.html の条件と揃える。
+  // スマホとタッチ端末のカードは全景。タブレットのグラフは従来の歩道。arrivals.html の条件と揃える。
   // 写真の左下に撮った時刻。10分より古ければ赤で「◯分前」を足す(カメラや配信が止まっている)。
   const photo = (n, cls) => `<span class="${cls} sf-ph" data-sf-zoom="${n}">
     <picture>
-      <source media="(max-width: 599px), (max-height: 500px) and (pointer: coarse)" srcset="data/stand-cam-${n}-full.jpg?t=${cb}">
+      <source media="(max-width: 599px), (max-height: 500px) and (pointer: coarse)${cls === 'sf-cphoto' ? ', (any-pointer: coarse)' : ''}" srcset="data/stand-cam-${n}-full.jpg?t=${cb}">
       <img src="data/stand-cam-${n}-wait.jpg?t=${cb}" onerror="this.onerror=null;this.previousElementSibling.remove();this.src='data/stand-cam-${n}.jpg?t=${cb}'" alt="${NAME[n]}の乗り場の写真">
     </picture>${shotLabel(n)}</span>`;
   const badge = n => (n === hot ? '<span class="sf-badge">いちばん多い</span>' : '');
